@@ -1,0 +1,19 @@
+// opções gerais do BIND na infra
+// fica em /etc/bind/named.conf.options
+
+options {
+    directory "/var/cache/bind";
+
+    // escuta só no loopback e no IP da LAN
+    listen-on { 127.0.0.1; 192.168.10.10; };
+    listen-on-v6 { none; };
+
+    // só a própria máquina e a LAN podem perguntar e usar a recursão
+    allow-query { 127.0.0.1; 192.168.10.0/24; };
+    allow-recursion { 127.0.0.1; 192.168.10.0/24; };
+
+    // nomes que não são da zona cardeal.local vão pro 1.1.1.1
+    forwarders { 1.1.1.1; };
+
+    dnssec-validation auto;
+};

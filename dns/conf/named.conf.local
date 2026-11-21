@@ -1,0 +1,14 @@
+// zonas da Cardeal
+// fica em /etc/bind/named.conf.local
+
+// zona direta: nome para IP
+zone "cardeal.local" {
+    type master;
+    file "/etc/bind/db.cardeal.local";
+};
+
+// zona reversa: IP para nome (rede 192.168.10.0/24)
+zone "10.168.192.in-addr.arpa" {
+    type master;
+    file "/etc/bind/db.192.168.10";
+};

@@ -1,0 +1,17 @@
+; zona reversa da rede 192.168.10.0/24
+; fica em /etc/bind/db.192.168.10
+$TTL 604800
+@       IN      SOA     ns1.cardeal.local. admin.cardeal.local. (
+                        2026112101      ; serial (aumentar a cada mudança)
+                        604800          ; refresh
+                        86400           ; retry
+                        2419200         ; expire
+                        604800 )        ; cache negativo
+
+; servidor de nomes da zona
+@       IN      NS      ns1.cardeal.local.
+
+; último número do IP para o nome
+1       IN      PTR     gateway.cardeal.local.
+10      IN      PTR     infra.cardeal.local.
+20      IN      PTR     mail.cardeal.local.

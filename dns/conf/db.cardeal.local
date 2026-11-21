@@ -1,0 +1,24 @@
+; zona direta cardeal.local
+; fica em /etc/bind/db.cardeal.local
+$TTL 604800
+@       IN      SOA     ns1.cardeal.local. admin.cardeal.local. (
+                        2026112101      ; serial (aumentar a cada mudança)
+                        604800          ; refresh
+                        86400           ; retry
+                        2419200         ; expire
+                        604800 )        ; cache negativo
+
+; servidor de nomes da zona
+@       IN      NS      ns1.cardeal.local.
+
+; servidor de e-mail do domínio
+@       IN      MX  10  mail.cardeal.local.
+
+; máquinas da rede
+ns1     IN      A       192.168.10.10
+gateway IN      A       192.168.10.1
+infra   IN      A       192.168.10.10
+mail    IN      A       192.168.10.20
+
+; página da empresa (fica na VM infra)
+www     IN      A       192.168.10.10
