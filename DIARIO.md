@@ -231,3 +231,18 @@ A infra vai hospedar DNS, Web e Samba (os três são leves e não brigam entre s
 - Mesma configuração das outras VMs: 512 MB, 1 CPU, disco dinâmico de 8 GB, controladora SATA AHCI, ISO do Debian 13 no leitor.
 - Prints em `relatorio/`: `infra-sistema-placa-mae.png`, `infra-sistema-processador.png`, `infra-sistema-aceleracao.png`, `infra-armazenamento.png` e `infra-rede-adaptador1.png`.
 - Próximo: instalar o Debian, depois fixar o IP `192.168.10.10` e configurar DNS, Web e Samba.
+
+### Instalação da infra pela LAN
+
+- Instalação do Debian 13 igual à da cliente (hostname `infra`, domínio `cardeal.local`, fuso do Rio Grande do Sul, particionamento guiado com uma partição, só SSH server e utilitários padrão, GRUB em `/dev/sda`), toda pela LAN, passando pelo gateway.
+- Dessa vez o instalador abriu na interface azul (modo "Low memory mode", por causa dos 512 MB de RAM) em vez da de texto simples. As perguntas e as respostas são as mesmas, só muda a navegação (Tab e Enter). A moldura da interface saiu com caracteres estranhos no console da VM, que é só um problema de desenho do console e não afeta a instalação.
+- Antes de reiniciar, ejetei a ISO: `VBoxManage storageattach infra --storagectl SATA --port 1 --device 0 --medium emptydrive`.
+- Conferência depois do primeiro boot, na infra:
+  - `systemctl is-active ssh`: `active` (SSH server instalado).
+  - `ip -br a`: `enp0s3` UP com `192.168.10.103/24`, IP do DHCP do gateway (faixa .100 a .200).
+  - `hostname -f`: `infra.cardeal.local`.
+  - `dpkg -l | grep -ciE 'xorg|gdm3|lightdm|sddm|gnome-shell|xfce4'`: `0`, nenhum pacote de interface gráfica.
+  - `free -m`: 109 MB usados de 464 MB, 354 MB disponíveis.
+- Erro meu (corrigido): usei `systemctl get-default` como teste de "sem ambiente gráfico" e esperava `multi-user.target`, mas veio `graphical.target`. No Debian esse é o alvo padrão mesmo sem desktop instalado, então o teste certo é procurar os pacotes gráficos. Lição pro relatório: conferir o fato direto em vez de confiar num indicador indireto.
+- Evidência: `relatorio/infra-instalacao-ok.png`.
+- Próximo: fixar o IP `192.168.10.10` e configurar DNS (BIND), Web (Apache) e Samba, um serviço por vez.
