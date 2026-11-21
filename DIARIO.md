@@ -220,3 +220,14 @@ Justificativa: instalar pela LAN deixa a topologia final igual à que eu mostro 
 Mudanças no `topologia/criar-vms.sh`: o tipo `servidor` (rede interna mais NAT temporária) foi removido. Agora existem só dois tipos: `gateway` (placa 1 NAT mais placa 2 na `cardeal-lan`) e `lan` (só a placa 1 na `cardeal-lan`), usado por infra, mail e cliente.
 
 Como fica o IP fixo: cada servidor pega um IP do DHCP (faixa .100 a .200) só pra instalar, e logo depois o script de cada serviço fixa o endereço (infra `192.168.10.10`, mail `192.168.10.20`). Como o DHCP não distribui .10 nem .20, a troca não dá conflito.
+
+## Etapa 7: VM infra
+
+A infra vai hospedar DNS, Web e Samba (os três são leves e não brigam entre si).
+
+- VM criada com `./criar-vms.sh infra` (UUID `8a749730-6d15-4385-b2f0-4567141fd251`, disco `2df47751-0f58-4a1f-bdf6-8e703d3b5cd1`).
+- Conferência da rede: `VBoxManage showvminfo infra --machinereadable` mostrou `nic1="intnet"`, `intnet1="cardeal-lan"` e as placas 2 a 8 em `none`. Instala pela LAN, passando pelo gateway.
+- Rede: Adaptador 1, Rede Interna `cardeal-lan`, MAC `08:00:27:A3:45:A3`, placa Intel PRO/1000 MT Desktop (82540EM).
+- Mesma configuração das outras VMs: 512 MB, 1 CPU, disco dinâmico de 8 GB, controladora SATA AHCI, ISO do Debian 13 no leitor.
+- Prints em `relatorio/`: `infra-sistema-placa-mae.png`, `infra-sistema-processador.png`, `infra-sistema-aceleracao.png`, `infra-armazenamento.png` e `infra-rede-adaptador1.png`.
+- Próximo: instalar o Debian, depois fixar o IP `192.168.10.10` e configurar DNS, Web e Samba.
