@@ -406,3 +406,20 @@ Contrapartida (pra ser honesto no relatório): se a infra cair, perde DNS, Web e
 - Rodei: `scp -r ~/codes/cardeal-dere/email mail:~/`, `ssh mail`, `su -` e `bash /home/theus/email/01-ip-fixo.sh`. A sessão caiu, como previsto, e reconectei em `192.168.10.20`. A chave do host é a mesma do endereço antigo (`known by ... 192.168.10.105`).
 - Conferência na mail (`ip -br a; ip r; cat /etc/resolv.conf; getent hosts www.cardeal.local`): `enp0s3 UP 192.168.10.20/24`, `default via 192.168.10.1 dev enp0s3 onlink`, `resolv.conf` com `nameserver 192.168.10.10` e `192.168.10.10 www.cardeal.local` resolvido pelo BIND da infra.
 - Próximo: configurar o e-mail (Postfix pra envio e Dovecot pra leitura) com as contas `joao@cardeal.local` e `matheus@cardeal.local`.
+
+## Etapa 14: e-mail (Postfix e Dovecot) na mail
+
+- Script `email/02-email.sh` com `email/conf/postfix-ajustes.conf` (ajustes do Postfix, um por linha) e `email/conf/99-cardeal.conf` (Dovecot). O script instala os pacotes, cria as contas `joao` e `matheus`, aplica os ajustes, valida a sintaxe e reinicia os serviços.
+- Decisões de projeto (justificativas pro relatório):
+  - Contas `joao@cardeal.local` e `matheus@cardeal.local`, que são usuários do sistema da mail, sem login no sistema (shell `nologin`) e com pasta pessoal. O parecer pede `usuario@cardeal.local` e a troca de e-mail entre dois usuários, e os nomes são os mesmos do Samba e os dois autores do parecer. As senhas são digitadas na hora (`passwd`), não ficam no repositório.
+  - Formato Maildir (um arquivo por mensagem, em `~/Maildir`): simples e fácil de conferir na prática.
+  - Postfix ajustado com `postconf -e` em cima do `main.cf` padrão do Debian, em vez de reescrever o arquivo inteiro. Assim funciona com qualquer versão do pacote. `mynetworks` inclui só a própria máquina e a LAN `192.168.10.0/24`, então só a LAN pode mandar e-mail por ali.
+  - Dovecot com IMAP (porta 143) e POP3 (porta 110), como o parecer pede (IMAP/POP3), autenticando com a senha dos usuários do sistema (PAM).
+  - Sem TLS e com senha em texto puro, só no laboratório, de propósito: é o que deixa o SMTP e o IMAP legíveis no Wireshark, que o enunciado pede pra analisar (inclusive qual parte iniciou a comunicação). Contrapartida de segurança: em produção seria obrigatório usar TLS.
+  - O Debian 13 traz o Dovecot 2.4.1, cuja configuração mudou bastante em relação à 2.3 que aparece na maioria dos tutoriais (blocos como `protocols { imap = yes }`, `mail_driver` e `mail_path` no lugar de `mail_location`, `passdb pam { }`, `auth_allow_cleartext` no lugar de `disable_plaintext_auth`). Conferi a sintaxe na documentação oficial da 2.4.1 antes de escrever.
+- Rodei: `scp -r ~/codes/cardeal-dere/email mail:~/`, `ssh mail`, `su -` e `bash /home/theus/email/02-email.sh`.
+- Resultado: instalou o Postfix 3.10.13 e o Dovecot 2.4.1 (com `dovecot-imapd`, `dovecot-pop3d` e dependências). As duas senhas foram aceitas. `postfix check` e `doveconf -n` passaram. Postfix `active (running)` na porta 25, Dovecot `active (running)` ("starting up for imap, pop3") nas portas 110 e 143. O Dovecot também escuta em IPv6 (`[::]`), o Postfix ficou só em IPv4 (`inet_protocols = ipv4`); a rede não tem IPv6, então não atrapalha.
+- Teste local do script: o `sendmail` mandou uma mensagem de `joao@cardeal.local` pra `matheus@cardeal.local`, e apareceu um arquivo em `/home/matheus/Maildir/new`, provando que o Postfix entregou na caixa.
+- Durante a instalação o Postfix mostrou `WARNING: /etc/aliases exists, but does not have a root alias`. É só um aviso do instalador, o `root` não tem apelido pra receber e-mail do sistema, e o projeto não precisa disso.
+- Evidência: `relatorio/mail-servicos-ok.png`.
+- Ainda não testado: o envio (SMTP) e a leitura (IMAP) a partir da cliente, que é o que vira a captura do Wireshark.
