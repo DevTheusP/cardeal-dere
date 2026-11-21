@@ -334,3 +334,15 @@ A infra vai hospedar DNS, Web e Samba (os três são leves e não brigam entre s
   - Escrita: o `joao` enviou `joao.txt` (17 bytes) com `put`. O `matheus` listou a pasta, viu o `joao.txt` e baixou com `get`; o `cat` mostrou `criado pelo joao`. Confirma a escrita e o compartilhamento entre os usuários do grupo `cardeal` (`setgid` e `force group`).
 - Evidência: `relatorio/cliente-testes-samba.png`.
 - Samba comprovado de ponta a ponta, com autenticação.
+
+## Etapa 12: VM mail
+
+A mail vai hospedar o e-mail (Postfix pra envio e Dovecot pra leitura), numa VM separada da infra.
+
+- Justificativa pra ser uma VM só dela (item da distribuição dos serviços): é o serviço mais chato de configurar e mais fácil de quebrar. Se eu errar algo no Postfix, não derruba o DNS, o Web nem o Samba. E o tráfego de e-mail fica isolado, o que deixa a captura do Wireshark limpa.
+- VM criada com `./criar-vms.sh mail` (UUID `deb937d5-8468-4c77-b38e-66e8246d969a`, disco `432a0f9d-6589-4c6f-978a-02ce62309da8`).
+- Conferência da rede: `VBoxManage showvminfo mail --machinereadable` mostrou `nic1="intnet"`, `intnet1="cardeal-lan"` e as placas 2 a 8 em `none`. Instala pela LAN, passando pelo gateway.
+- Rede: Adaptador 1, Rede Interna `cardeal-lan`, MAC `08:00:27:EE:35:AC`, placa Intel PRO/1000 MT Desktop (82540EM).
+- Mesma configuração das outras VMs: 512 MB, 1 CPU, disco dinâmico de 8 GB, controladora SATA AHCI, ISO do Debian 13 no leitor.
+- Prints em `relatorio/`: `mail-sistema-placa-mae.png`, `mail-sistema-processador.png`, `mail-sistema-aceleracao.png`, `mail-armazenamento.png` e `mail-rede-adaptador1.png`.
+- Plano: instalar o Debian com só SSH server e utilitários padrão (nenhum servidor de e-mail marcado no instalador, o Postfix e o Dovecot entram por script pra ficar reproduzível), depois fixar o IP `192.168.10.20` (o que o DNS já promete pra `mail.cardeal.local`) e então configurar o e-mail.
