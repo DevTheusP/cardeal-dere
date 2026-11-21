@@ -178,3 +178,18 @@ Cada passo vira um script numerado em `gateway/`, com os arquivos de configuraç
 - Observação: o serviço é gerenciado pelo script LSB do pacote (`/etc/init.d/isc-dhcp-server`), e o systemd cria a unidade automaticamente a partir dele, por isso a mensagem "is not a native service".
 - Ainda não testado: a entrega de endereço a um cliente real, que depende de criar a VM cliente. É nela que serão feitas também as capturas de DHCP no Wireshark.
 - Gateway fechado em três passos: IP fixo da LAN, NAT e DHCP.
+
+## Etapa 6: VM cliente
+
+Teste real do gateway: a cliente é instalada só pela LAN, passando pelo DHCP e pelo NAT do gateway.
+
+- Ajustes antes de criar a VM:
+  - Problema previsto: o DHCP entregava só o DNS `192.168.10.10` (a VM infra, que ainda não existe), e o instalador do Debian precisa resolver `deb.debian.org`. Solução provisória: entregar também o `1.1.1.1` como segundo DNS (`option domain-name-servers 192.168.10.10, 1.1.1.1;`). O resolvedor tenta o primeiro, espera o tempo estourar e usa o segundo. A ideia é remover o `1.1.1.1` da lista (ou manter só como contingência) quando o BIND da infra estiver respondendo.
+  - O `criar-vms.sh` ganhou o tipo `lan`: a cliente nasce só com a placa 1 na `cardeal-lan`, sem a placa NAT temporária dos servidores. Assim qualquer acesso dela à internet só pode passar pelo gateway.
+  - DHCP reaplicado no gateway com `bash /home/theus/gateway/03-dhcp.sh`: o pacote já estava instalado, só atualizou a configuração e reiniciou o serviço (`active (running)`, escutando em `0.0.0.0:67`).
+- VM criada com `./criar-vms.sh cliente` (UUID `8cea7216-00ae-4649-94c7-54c42ddf6e69`, disco `be256f30-00ae-479a-82e1-4fe11f867914`).
+- Conferência da rede: `VBoxManage showvminfo cliente --machinereadable` mostrou `nic1="intnet"`, `intnet1="cardeal-lan"` e as placas 2 a 8 em `none`.
+- Rede da cliente: Adaptador 1, Rede Interna `cardeal-lan`, MAC `08:00:27:E1:00:DC`, placa Intel PRO/1000 MT Desktop (82540EM). Esse MAC identifica a cliente na captura do DHCP.
+- Prints salvos em `relatorio/`: `cliente-sistema-placa-mae.png`, `cliente-sistema-processador.png`, `cliente-sistema-aceleracao.png`, `cliente-armazenamento.png` e `cliente-rede-adaptador1.png`.
+- Configuração igual à do gateway (512 MB, 1 CPU, disco dinâmico de 8 GB, controladora SATA AHCI, ISO do Debian 13 no leitor).
+- Próximo: ligar a cliente e instalar o Debian pela LAN (a tela de rede do instalador é o primeiro teste do DHCP e do NAT).
