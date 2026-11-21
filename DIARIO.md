@@ -465,3 +465,40 @@ Todas as mensagens têm o MAC da cliente `08:00:27:e1:00:dc` e o servidor DHCP �
 - Lição pro relatório: o cliente é o `dhcpcd`, e a placa teve o ciclo completo (Release e depois Discover, Offer, Request, Ack). O 920 do arquivo bruto era um Release que o `ifdown` mandou.
 
 - Print do Wireshark com a captura aberta e o filtro `dhcp` (5 pacotes: Release, Discover, Offer, Request e ACK, com o mesmo Transaction ID `0x85301bfa` nos quatro do ciclo): `relatorio/wireshark-dhcp.png`.
+
+## Etapa 16: capturas do DNS, HTTP e e-mail no Wireshark
+
+### Como capturei
+
+- Mesmo método do DHCP: gravei a placa da cliente pelo VirtualBox (`nictracefile1` e `nictrace1 on`) enquanto rodei, na cliente, três ações em sequência: `dig www.cardeal.local`, `curl -s http://www.cardeal.local -o /dev/null -w '%{http_code}\n'` (resposta `200`) e o envio de e-mail por SMTP com `curl --url smtp://mail.cardeal.local --mail-from joao@cardeal.local --mail-rcpt matheus@cardeal.local --upload-file /tmp/msg.txt`.
+- O arquivo bruto tinha 1006 pacotes (tem também o tráfego da minha sessão SSH). Separei com o `tshark` em três arquivos filtrados, em `wireshark/`: `dns.pcapng` (filtro `dns`, 10 pacotes), `http.pcapng` (filtro `tcp.port == 80 && ip.addr == 192.168.10.10`, 10 pacotes) e `email.pcapng` (filtro `tcp.port == 25`, 21 pacotes). Apaguei o arquivo bruto.
+- De propósito, o e-mail capturado é só o envio por SMTP. A leitura por IMAP manda a senha em texto puro (desliguei o TLS pra poder analisar o protocolo), e uma captura dela deixaria a senha da conta dentro do arquivo versionado no git.
+
+### DNS (item 2b do enunciado)
+
+- Consulta: a cliente (`192.168.10.101`, porta UDP `56721`) perguntou ao `192.168.10.10` (porta `53`) o registro tipo A (`1`) do nome `www.cardeal.local`, com o identificador `0x0cec`.
+- Resposta: veio do `192.168.10.10`, a VM infra (o BIND), com a flag de resposta e a flag `aa` (autoritativa, porque a infra é a dona da zona `cardeal.local`), e o registro `www.cardeal.local A 192.168.10.10`. A resposta saiu 0,16 milissegundo depois da consulta.
+- Nome da consulta: `www.cardeal.local`. Servidor que respondeu: `192.168.10.10` (infra).
+- O `curl` também consultou o DNS: perguntou o registro A (`1`) e o AAAA (IPv6, tipo `28`) de `www.cardeal.local` e de `mail.cardeal.local`, na mesma porta de origem, com identificadores diferentes. O A de `mail.cardeal.local` respondeu `192.168.10.20`. O AAAA veio vazio (autoritativo) porque a zona só tem registros IPv4.
+- O DNS usa UDP, porta 53, e a cliente sabia a quem perguntar porque o DHCP entregou o `192.168.10.10` como servidor DNS (aparece no `resolv.conf` da cliente).
+- Observação: o `dig` avisou `.local is reserved for Multicast DNS`. O domínio `.local` é reservado pro mDNS (RFC 6762), mas o enunciado manda usar `cardeal.local`. Num laboratório isolado funciona, e a consulta foi por DNS normal pro BIND, que respondeu. Em máquinas com mDNS/avahi ligados poderia haver conflito.
+
+### HTTP (item 2c do enunciado)
+
+- Handshake TCP (3 vias), a cliente `192.168.10.101:32854` pra infra `192.168.10.10:80`:
+  1. SYN, da cliente (seq 1020401302).
+  2. SYN, ACK, da infra (seq 3961651151, ack 1020401303).
+  3. ACK, da cliente (ack 3961651152). Conexão estabelecida.
+- Em seguida o GET (pacote 4, PSH e ACK): `GET / HTTP/1.1` com `Host: www.cardeal.local`. A URL da página que aparece na mensagem é `http://www.cardeal.local/` (o `Host` mais o caminho `/`).
+- Resposta (pacote 6): `HTTP/1.1 200 OK` com o HTML da página.
+- Encerramento: a cliente manda FIN, ACK (pacote 8), a infra responde FIN, ACK (pacote 9) e a cliente fecha com ACK (pacote 10). Quem fechou primeiro foi a cliente, depois de receber a página.
+- Protocolos: Ethernet, IP, TCP (porta 80, orientado a conexão, por isso o handshake) e HTTP.
+
+### E-mail por SMTP (item 2d do enunciado)
+
+- Quem iniciou a comunicação: a cliente. Foi ela que abriu a conexão TCP, com um SYN de `192.168.10.101:60624` pra `192.168.10.20:25` (a mail). O servidor só respondeu (SYN, ACK) e falou depois que a conexão abriu.
+- O primeiro dado do SMTP vem do servidor (o banner `220 mail.cardeal.local ESMTP Cardeal`), mas isso é só a saudação que o SMTP manda quando alguém se conecta. A iniciativa foi da cliente, que conduz o diálogo com comandos, e o servidor responde com códigos numéricos.
+- Troca de mensagens SMTP, na ordem: `220` (saudação do servidor), `EHLO msg.txt` (a cliente se apresenta, o nome é só o do arquivo que o `curl` enviou), `250` com as capacidades do servidor, `MAIL FROM:<joao@cardeal.local>` (`250 2.1.0 Ok`), `RCPT TO:<matheus@cardeal.local>` (`250 2.1.5 Ok`), `DATA` (`354 End data with <CR><LF>.<CR><LF>`), as linhas da mensagem terminadas por um ponto sozinho (`250 2.0.0 Ok: queued as D7A7740086`) e `QUIT` (`221 2.0.0 Bye`). Depois a conexão se encerra com FIN e ACK.
+- Detalhe de segurança, visível na captura: a lista de capacidades (`250-...`) não tem `STARTTLS` nem `AUTH`. Isso confirma que o servidor não oferece TLS (desliguei de propósito, no laboratório) nem autenticação no envio (o Postfix libera por origem, via `mynetworks`). Por isso o tráfego aparece inteiro em texto puro no Wireshark, inclusive o corpo da mensagem.
+- O identificador `D7A7740086` é o código da fila do Postfix, o mesmo que dá pra procurar no log da mail.
+- Protocolos: Ethernet, IP, TCP (porta 25) e SMTP.
