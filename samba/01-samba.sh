@@ -60,8 +60,9 @@ for u in "${USUARIOS[@]}"; do
     fi
 done
 
-# sem NetBIOS não precisa do nmbd, então desliga (ignora erro se não existir)
-systemctl disable --now nmbd 2>/dev/null || true
+# o nmbd (NetBIOS) e o winbind (domínio) vêm junto no pacote mas o projeto não usa,
+# então desliga os dois (ignora erro se não existirem)
+systemctl disable --now nmbd winbind 2>/dev/null || true
 
 # liga o serviço SMB pra subir no boot e reinicia com a configuração nova
 systemctl enable smbd
