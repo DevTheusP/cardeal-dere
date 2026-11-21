@@ -381,3 +381,18 @@ Contrapartida (pra ser honesto no relatório): se a infra cair, perde DNS, Web e
 - Capturas no Wireshark (DHCP, DNS, HTTP e e-mail) e análise.
 - Relatório, com a topologia e as justificativas.
 - Tirar o `1.1.1.1` da lista de DNS do DHCP, já que o BIND da infra faz o encaminhamento.
+
+### Instalação da mail pela LAN
+
+- Instalação do Debian 13 igual à da infra (hostname `mail`, domínio `cardeal.local`, fuso do Rio Grande do Sul, particionamento guiado com uma partição, só SSH server e utilitários padrão, GRUB em `/dev/sda`), toda pela LAN, passando pelo gateway. Nenhum servidor de e-mail foi marcado no instalador: o Postfix e o Dovecot entram por script, pra ficar reproduzível.
+- Na tela do GRUB conferi o identificador do disco (`VB432a0f9d-...`), que bate com o UUID do disco criado pelo script (`432a0f9d-...`), então era o disco certo.
+- Antes de reiniciar, ejetei a ISO: `VBoxManage storageattach mail --storagectl SATA --port 1 --device 0 --medium emptydrive`.
+- Conferência depois do primeiro boot, na mail:
+  - `systemctl is-active ssh`: `active`.
+  - `ip -br a`: `enp0s3` UP com `192.168.10.105/24`, IP do DHCP do gateway.
+  - `hostname -f`: `mail.cardeal.local`.
+  - pacotes de interface gráfica: `0`.
+  - `free -m`: 113 MB usados de 464 MB, 350 MB disponíveis.
+- No primeiro login digitei a senha errada (`Login incorrect`) e o segundo funcionou. Só erro de digitação.
+- Evidência: `relatorio/mail-instalacao-ok.png`.
+- Próximo: fixar o IP `192.168.10.20` (o que o DNS já promete pra `mail.cardeal.local`), e depois configurar Postfix e Dovecot.
