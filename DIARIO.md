@@ -75,3 +75,15 @@ O enunciado pede no mínimo 3 VMs e que eu justifique a distribuição.
   - `Size on disk: 2 MBytes`
 - Conclusão: o disco é dinâmico, ocupa 2 MB agora e cresce até 8 GB conforme o Debian gravar dados. Preferi dinâmico porque com 4 VMs o disco fixo reservaria 32 GB de uma vez no SSD, e o desempenho de disco não faz diferença pra esse trabalho.
 - Pendente: prints das telas Sistema, Armazenamento e Rede da VM gateway em `relatorio/`.
+
+### Prints da VM gateway (item 3b do relatório)
+
+- Salvos em `relatorio/`: `gateway-sistema.png`, `gateway-armazenamento.png`, `gateway-rede-adaptador1.png` e `gateway-rede-adaptador2.png`.
+- O print do Sistema mostra a aba Placa-Mãe (512 MB e boot Óptico antes do Disco Rígido). O número de CPUs (1) fica na aba Processador, e foi conferido por `VBoxManage showvminfo` (`cpus=1`).
+- Rede da gateway, conferida na interface e na linha de comando:
+  - Adaptador 1: NAT (WAN), MAC `08:00:27:C1:6C:1B`.
+  - Adaptador 2: Rede Interna `cardeal-lan` (LAN), MAC `08:00:27:34:DC:DC`.
+  - Os dois com placa Intel PRO/1000 MT Desktop (82540EM) e cabo virtual conectado.
+- Problema que apareceu: um dos primeiros prints mostrava o Adaptador 1 em Bridge (`enp3s0`), mas era um menu mexido sem salvar, o `VBoxManage showvminfo` mostrava `nic1="nat"`. Print descartado e refeito sem mexer nos menus. Lição pro relatório (item i): conferir o estado real pela linha de comando antes de confiar em print.
+- Outro susto: depois de fechar o VirtualBox a VM "sumiu" da interface. Era só a tela de boas-vindas (primeira ferramenta da barra lateral); a lista de VMs fica na segunda. A VM nunca saiu do registro (`VBoxManage list vms`).
+- Aviso do VirtualBox "Não foi possível enumerar os dispositivos USB": o grupo `vboxusers` só vale após novo login. Ignorado, USB não é usado no projeto.
