@@ -1,0 +1,13 @@
+# interfaces de rede da infra (IP fixo na LAN)
+# fica em /etc/network/interfaces
+source /etc/network/interfaces.d/*
+
+# loopback
+auto lo
+iface lo inet loopback
+
+# LAN: IP fixo da infra, saindo pelo gateway
+auto enp0s3
+iface enp0s3 inet static
+    address 192.168.10.10/24
+    gateway 192.168.10.1
