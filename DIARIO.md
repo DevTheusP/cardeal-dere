@@ -312,3 +312,18 @@ A infra vai hospedar DNS, Web e Samba (os três são leves e não brigam entre s
 - Teste a partir da cliente (`ssh cliente`): o primeiro `curl -s http://www.cardeal.local | grep -i '<title>'` falhou com `curl: command not found`, porque eu tinha instalado o `curl` só na infra. Instalei na cliente como root: `apt-get install -y curl bind9-dnsutils` (o `bind9-dnsutils` já estava instalado). O `curl` rodado de novo respondeu `<title>Cardeal Ltda</title>`. Prova que, pela LAN, a cliente resolve `www.cardeal.local` pelo BIND e acessa a página no Apache da infra.
 - Lição pro relatório (item i): as ferramentas de teste precisam estar instaladas também no cliente. Pra manter tudo reproduzível e entregar no item 4 (todos os scripts), as ferramentas da cliente (`curl`, `dig`, cliente do Samba, cliente de e-mail) vão ser reunidas num script `cliente/01-ferramentas.sh` mais adiante.
 - Esse acesso (cliente pedindo `www.cardeal.local`) é exatamente o que vai virar a captura do Wireshark: consulta DNS, handshake TCP e o GET.
+
+## Etapa 11: Samba (SMB) na infra
+
+- Script `samba/01-samba.sh` com `samba/conf/smb.conf`. O script instala o Samba, cria o grupo `cardeal` e os usuários `joao` e `matheus`, cria a pasta `/srv/samba/empresa`, valida a configuração com `testparm`, cadastra os usuários no Samba e liga o serviço.
+- Decisões de projeto (justificativas pro relatório):
+  - Uma pasta `empresa` acessada só com usuário e senha, pros funcionários. É o caso mais realista e mostra autenticação, em vez de uma pasta pública sem senha. Atende o enunciado: servidor de arquivos pela rede usando o protocolo SMB (alternativa ao FTP).
+  - Usuários `joao` e `matheus`, do grupo `cardeal`, sem pasta pessoal e com shell `nologin`: existem só pra acessar a pasta, não pra entrar na infra por SSH.
+  - Pasta com `setgid` (modo 2770, dono `root`, grupo `cardeal`) e `force group = cardeal`, pro que um usuário cria o outro conseguir editar.
+  - Só SMB direto sobre TCP (porta 445), sem NetBIOS (`disable netbios = yes`), com protocolo mínimo SMB2. Na captura do Wireshark fica um tráfego limpo e moderno, e fecha as portas 137 a 139.
+  - Escuta só no loopback e na LAN (`interfaces` e `bind interfaces only`), com `hosts allow` pra `127.0.0.1` e `192.168.10.0/24` e `hosts deny = ALL`. Visitante sem senha é recusado (`map to guest = Never`).
+  - As senhas do Samba são digitadas na hora pelo terminal (`smbpasswd -a`), pra não ficarem no repositório.
+- Rodei: `scp -r ~/codes/cardeal-dere/samba infra:~/`, `ssh infra`, `su -` e `bash /home/theus/samba/01-samba.sh`.
+- Resultado: `smbd` `active (running)` ("ready to serve connections"), habilitado no boot. Porta 445 escutando só em `127.0.0.1`, `192.168.10.10` e `::1`. `pdbedit -L` listou `joao:1001` e `matheus:1002`. Pasta `drwxrws--- root cardeal` com `LEIA-ME.txt` (`-rw-rw----`).
+- Observação sobre o `apt`: instalou 71 pacotes (164 MB), porque o Samba traz por recomendação o `winbind` e o `samba-ad-dc`, que o projeto não usa. O `winbind` também acrescentou `winbind` no `/etc/nsswitch.conf`. Não atrapalhou (o `smbd` subiu normal), mas dava pra ter feito uma instalação mais enxuta com `--no-install-recommends`. Lição pro relatório (item i).
+- Ainda não testado: acesso a partir da cliente com usuário e senha (certa e errada), e a confirmação de que `winbind`, `nmbd` e `samba-ad-dc` não estão rodando.
