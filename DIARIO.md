@@ -95,3 +95,34 @@ O enunciado pede no mínimo 3 VMs e que eu justifique a distribuição.
 - Problema que apareceu: um dos primeiros prints mostrava o Adaptador 1 em Bridge (`enp3s0`), mas era um menu mexido sem salvar, o `VBoxManage showvminfo` mostrava `nic1="nat"`. Print descartado e refeito sem mexer nos menus. Lição pro relatório (item i): conferir o estado real pela linha de comando antes de confiar em print.
 - Outro susto: depois de fechar o VirtualBox a VM "sumiu" da interface. Era só a tela de boas-vindas (primeira ferramenta da barra lateral); a lista de VMs fica na segunda. A VM nunca saiu do registro (`VBoxManage list vms`).
 - Aviso do VirtualBox "Não foi possível enumerar os dispositivos USB": o grupo `vboxusers` só vale após novo login. Ignorado, USB não é usado no projeto.
+
+## Etapa 4: instalação do Debian 13 na VM gateway
+
+Instalador em modo texto, ligado pelo VirtualBox com a ISO `debian-13.7.0-amd64-netinst.iso`.
+
+Escolhas feitas no instalador:
+
+- Interface de rede primária: `enp0s3` (Adaptador 1, NAT), porque é ela que tem internet pra baixar os pacotes. A `enp0s8` (Adaptador 2) é a rede interna `cardeal-lan`.
+- Hostname `gateway` e domínio `cardeal.local`.
+- Usuário comum `theus` (senhas não registradas aqui).
+- Fuso horário: Rio Grande do Sul.
+- Particionamento: "Guided, use entire disk" com "All files in one partition". Resultado: uma partição ext4 de 8,1 GB em `/` e uma swap de 503 MB. Não usei LVM nem criptografia porque só complicariam o laboratório (criptografia pediria senha a cada boot).
+- Mirror: Brasil, `deb.debian.org`. Proxy em branco. Pesquisa de uso de pacotes: não.
+- Software: só "SSH server" e "standard system utilities". Sem ambiente gráfico e sem "web server" (o Apache vai só na VM infra).
+- GRUB instalado em `/dev/sda`.
+
+Depois da instalação:
+
+- Antes de reiniciar, ejetei a ISO com `VBoxManage storageattach gateway --storagectl SATA --port 1 --device 0 --medium emptydrive`. Sem isso a VM voltaria ao instalador, porque o boot do script é Óptico antes do Disco Rígido.
+- Primeiro boot pelo disco ok: `Debian GNU/Linux 13 gateway tty1`, kernel `6.12.117+deb13-amd64`.
+- `ip -br a`: `enp0s3` UP com `10.0.2.15/24` (DHCP do NAT do VirtualBox) e `enp0s8` DOWN, sem IP.
+- `hostname -f`: `gateway.cardeal.local`.
+- Evidência: `relatorio/gateway-instalacao-ok.png`.
+
+Mapeamento de interfaces (vale pro resto do trabalho): `enp0s3` = Adaptador 1 = NAT = WAN, `enp0s8` = Adaptador 2 = `cardeal-lan` = LAN.
+
+Problemas e soluções (item i do relatório):
+
+- No campo do login do usuário digitei algo inválido (o nome de usuário precisa começar com letra minúscula). O instalador recusou e, ao voltar, deixou o valor inválido como padrão, então foi preciso digitar o login explicitamente.
+- Na tela do GRUB a ordem das opções era diferente do esperado (1 era "Enter device manually" e 2 era `/dev/sda`). Lição: ler a lista antes de responder, em vez de confiar na posição.
+- A ISO precisa ser ejetada antes do primeiro reboot, senão o instalador sobe de novo.
