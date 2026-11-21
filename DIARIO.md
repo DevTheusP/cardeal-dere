@@ -54,3 +54,13 @@ O enunciado pede no mínimo 3 VMs e que eu justifique a distribuição.
 - Download concluído em 13 segundos (média de 55 MB/s).
 - Verificação de integridade: o hash SHA256 veio do `SHA256SUMS` oficial do Debian e foi conferido com `sha256sum -c`. Resultado: `debian-13.7.0-amd64-netinst.iso: SUCESSO`.
 - SHA256: `a7ef94ac2fb9a7fec454552abd629b7cc9d5155c886165a45649f5ce6167e355`.
+
+## Etapa 3: script de criação das VMs
+
+- Escrito `topologia/criar-vms.sh`, que cria as VMs com `VBoxManage` (uso: `./criar-vms.sh gateway|infra|mail|cliente|todas`). Tem modo simulação: `DRY_RUN=1 ./criar-vms.sh gateway` só mostra os comandos.
+- Recursos de cada VM: 1 CPU, 512 MB de RAM, disco VDI de 8 GB, controladora SATA com a ISO do Debian 13 no leitor.
+- Rede do gateway: placa 1 NAT (WAN) e placa 2 rede interna `cardeal-lan` (LAN).
+- Rede de infra, mail e cliente: placa 1 em `cardeal-lan` e placa 2 NAT temporária.
+- Decisão: a netinst baixa os pacotes pela internet durante a instalação, mas os servidores só enxergam a rede interna e o gateway ainda não existe funcionando. Por isso a placa NAT temporária nos servidores, que depois sai com `VBoxManage modifyvm <vm> --nic2 none`, e o tráfego passa a sair pelo gateway (assim o teste de acesso externo prova que o gateway funciona de verdade).
+- Simulação testada antes de rodar. Detalhe corrigido: a simulação imprimia "VM criada" mesmo sem criar nada, agora avisa que é simulação.
+- Prints pro relatório (item 3b): depois de criar cada VM, abrir Configurações no VirtualBox e tirar print das telas Sistema, Armazenamento e Rede, salvando em `relatorio/`.
