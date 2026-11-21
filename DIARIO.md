@@ -78,8 +78,15 @@ O enunciado pede no mínimo 3 VMs e que eu justifique a distribuição.
 
 ### Prints da VM gateway (item 3b do relatório)
 
-- Salvos em `relatorio/`: `gateway-sistema.png`, `gateway-armazenamento.png`, `gateway-rede-adaptador1.png` e `gateway-rede-adaptador2.png`.
-- O print do Sistema mostra a aba Placa-Mãe (512 MB e boot Óptico antes do Disco Rígido). O número de CPUs (1) fica na aba Processador, e foi conferido por `VBoxManage showvminfo` (`cpus=1`).
+- Salvos em `relatorio/`:
+  - `gateway-sistema-placa-mae.png`: 512 MB de RAM, boot Óptico antes do Disco Rígido, chipset PIIX3, I/O APIC ligado, sem UEFI.
+  - `gateway-sistema-processador.png`: 1 CPU, limite de processamento em 100%.
+  - `gateway-sistema-aceleracao.png`: virtualização de hardware com Nested Paging.
+  - `gateway-armazenamento.png`: disco `gateway.vdi` de 8 GB (dinâmico) e a ISO do Debian.
+  - `gateway-armazenamento-controladora.png`: controladora SATA tipo AHCI.
+  - `gateway-rede-adaptador1.png` e `gateway-rede-adaptador2.png`.
+- O primeiro print de Sistema (`gateway-sistema.png`) foi trocado pelo de Placa-Mãe, que mostra mais configuração. O número de CPUs também foi conferido por `VBoxManage showvminfo` (`cpus=1`).
+- Alguns prints saíram com o popup do app de captura no canto, sem cobrir a informação. Se der tempo, refazer limpos antes do relatório final.
 - Rede da gateway, conferida na interface e na linha de comando:
   - Adaptador 1: NAT (WAN), MAC `08:00:27:C1:6C:1B`.
   - Adaptador 2: Rede Interna `cardeal-lan` (LAN), MAC `08:00:27:34:DC:DC`.
