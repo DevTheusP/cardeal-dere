@@ -463,3 +463,5 @@ Todas as mensagens têm o MAC da cliente `08:00:27:e1:00:dc` e o servidor DHCP �
 - Opções que o servidor entregou no Ack: máscara `255.255.255.0`, roteador (gateway padrão) `192.168.10.1`, servidores DNS `192.168.10.10` e `1.1.1.1` (a ordem que configurei no `dhcpd.conf`), domínio `cardeal.local`, tempo de concessão de `600` segundos (10 minutos, o `default-lease-time` que escolhi), servidor DHCP `192.168.10.1` e broadcast `192.168.10.255`. Tudo bate com o `dhcp/conf/dhcpd.conf`.
 - Protocolos usados na troca (camadas): Ethernet (enlace), IP e UDP (rede e transporte) e DHCP (aplicação). O DHCP usa UDP (não TCP) porque o cliente ainda não tem endereço pra abrir uma conexão.
 - Lição pro relatório: o cliente é o `dhcpcd`, e a placa teve o ciclo completo (Release e depois Discover, Offer, Request, Ack). O 920 do arquivo bruto era um Release que o `ifdown` mandou.
+
+- Print do Wireshark com a captura aberta e o filtro `dhcp` (5 pacotes: Release, Discover, Offer, Request e ACK, com o mesmo Transaction ID `0x85301bfa` nos quatro do ciclo): `relatorio/wireshark-dhcp.png`.
