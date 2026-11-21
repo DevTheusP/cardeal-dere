@@ -149,3 +149,16 @@ Cada passo vira um script numerado em `gateway/`, com os arquivos de configuraç
 - Rodei como root: `bash /home/theus/gateway/01-ip-lan.sh`.
 - Resultado: `enp0s8 UP 192.168.10.1/24 fe80::a00:27ff:fe34:dcdc/64`. O IPv6 de link local bate com o MAC do Adaptador 2 (`08:00:27:34:DC:DC`), confirmando que a `enp0s8` é a placa da `cardeal-lan`.
 - Próximos passos: `02` (roteamento e NAT) e `03` (DHCP).
+
+### Passo 2: roteamento e NAT
+
+- Script `gateway/02-nat.sh` com `gateway/conf/99-ip-forward.conf` e `gateway/conf/nftables.conf`. O script instala o encaminhamento permanente em `/etc/sysctl.d/`, valida as regras com `nft -c` antes de aplicar, copia pra `/etc/nftables.conf`, habilita o serviço `nftables` no boot e carrega as regras.
+- Decisões do firewall (justificativas pro relatório):
+  - Política padrão `drop` na entrada e no encaminhamento, liberando só o necessário. Assim o que não foi pedido fica fechado.
+  - Entrada: loopback, conexões já estabelecidas, ICMP (ping, usado nos testes), SSH na porta 22 (pra continuar administrando a VM), DHCP vindo da LAN (`udp 67` na `enp0s8`) e a resposta do DHCP do NAT do VirtualBox (`udp 67 -> 68`), pra `enp0s3` não perder o IP.
+  - Encaminhamento: só da LAN (`enp0s8`) pra WAN (`enp0s3`), mais as respostas de volta. A WAN não consegue iniciar conexão pra dentro da LAN.
+  - NAT: `masquerade` na saída pela `enp0s3`, então os clientes da LAN saem pra internet com o IP do gateway.
+- Rodei como root: `bash /home/theus/gateway/02-nat.sh`.
+- Resultado: `net.ipv4.ip_forward = 1`, serviço `nftables` habilitado (link simbólico criado em `sysinit.target.wants`), e `nft list ruleset` mostrou as tabelas `inet filter` e `ip nat` exatamente como no arquivo, sem erro. A sessão SSH continuou viva depois de aplicar a política `drop`.
+- Observação: no meu computador o `nft -c` falhou só por falta de root (`Operation not permitted`), não por sintaxe. Por isso o script faz a checagem como root dentro da VM, antes de instalar as regras.
+- Ainda não testado: a saída real dos clientes pra internet, que só dá pra provar quando a VM cliente existir (passo do DHCP e depois o teste ponta a ponta).
