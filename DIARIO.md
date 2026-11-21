@@ -86,7 +86,8 @@ O enunciado pede no mínimo 3 VMs e que eu justifique a distribuição.
   - `gateway-armazenamento-controladora.png`: controladora SATA tipo AHCI.
   - `gateway-rede-adaptador1.png` e `gateway-rede-adaptador2.png`.
 - O primeiro print de Sistema (`gateway-sistema.png`) foi trocado pelo de Placa-Mãe, que mostra mais configuração. O número de CPUs também foi conferido por `VBoxManage showvminfo` (`cpus=1`).
-- Alguns prints saíram com o popup do app de captura no canto, sem cobrir a informação. Se der tempo, refazer limpos antes do relatório final.
+- Os prints de Placa-Mãe, Processador, Aceleração e controladora SATA saíram primeiro com o popup do app de captura no canto, então foram refeitos e substituídos pelas versões limpas.
+- O print da controladora SATA também mostra a seção Áudio: aparece "Habilitar Áudio" marcado, mas com driver "Áudio Nulo", que é o efeito do `--audio-driver none` do script (a VM não tem som de verdade).
 - Rede da gateway, conferida na interface e na linha de comando:
   - Adaptador 1: NAT (WAN), MAC `08:00:27:C1:6C:1B`.
   - Adaptador 2: Rede Interna `cardeal-lan` (LAN), MAC `08:00:27:34:DC:DC`.
