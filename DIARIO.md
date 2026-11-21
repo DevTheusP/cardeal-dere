@@ -18,3 +18,29 @@ Registro de cada passo: o que foi feito, comandos, saídas relevantes e problema
 - Verificação: `sudo modprobe vboxdrv && VBoxManage --version` retornou `7.2.22r175245`. Módulo carregado, VirtualBox funcionando.
 - Usuário adicionado ao grupo `vboxusers` com `sudo usermod -aG vboxusers $USER` (vale após novo login).
 - Dificuldade para o relatório (item i): nome de pacote de módulo do VirtualBox depende do kernel; com kernel customizado, usar DKMS.
+
+## Decisões de projeto (2026-11-21)
+
+### Distro: Debian 12 netinst, sem interface gráfica
+
+Justificativa: o enunciado pede Linux por causa de memória, então quanto mais leve melhor. Sem interface gráfica cada VM roda com uns 512 MB de RAM e sobra memória pro meu PC aguentar 4 VMs ligadas ao mesmo tempo. Debian é estável, tem tudo que preciso (BIND, Apache, Samba, Postfix, Dovecot, DHCP) direto nos repositórios e a documentação é farta, então se der erro acho a solução rápido. Ubuntu Server serviria também, mas é mais pesado e vem com snap que eu não preciso pra nada aqui.
+
+### Endereçamento: LAN 192.168.10.0/24
+
+| Máquina | Função | IP |
+|---|---|---|
+| gateway | Gateway + DHCP | 192.168.10.1 (WAN por NAT) |
+| infra | DNS + Web + Samba | 192.168.10.10 |
+| mail | Postfix + Dovecot | 192.168.10.20 |
+| cliente | testes | DHCP, faixa 192.168.10.100 a 192.168.10.200 |
+
+Justificativa: usei uma rede 192.168.x.x privada e fácil de lembrar, um /24 dá 254 endereços e é mais que suficiente pra uma empresa pequena. Servidores com IP fixo bem baixinho (.1, .10, .20) e a faixa do DHCP lá em cima (.100 a .200), assim nunca bate um IP dinâmico com um de servidor, que é o que o enunciado pede (excluir os IPs dos servidores da faixa). O gateway no .1 é o padrão que todo mundo espera e facilita na hora de debugar. No DNS, www.cardeal.local aponta pro .10 e mail.cardeal.local pro .20.
+
+### Distribuição dos serviços em 4 VMs
+
+O enunciado pede no mínimo 3 VMs e que eu justifique a distribuição.
+
+- **gateway (Gateway + DHCP):** são os dois serviços de borda. O gateway já é a única máquina com duas placas de rede (WAN e LAN), então faz sentido o DHCP morar nela, porque é ela que responde pros clientes na LAN e entrega o próprio IP como gateway padrão.
+- **infra (DNS + Web + Samba):** são serviços leves e que não brigam entre si. O DNS fica junto do Web porque os dois são de "nome e página da empresa", e o Samba entra aqui pra não gastar uma VM só pra compartilhar arquivo.
+- **mail (Postfix + Dovecot):** separei o e-mail numa VM só dele porque é o serviço mais chato de configurar e mais fácil de quebrar. Se eu errar algo no Postfix, não derruba o DNS e o Web, e ainda fica fácil de capturar o tráfego de e-mail no Wireshark sem ruído de outros serviços.
+- **cliente:** VM extra só pra testar tudo como se fosse um funcionário (pegar IP por DHCP, resolver nome, abrir a página, acessar o Samba e mandar e-mail). Não conta nas 3 mínimas, mas sem ela eu não teria como provar que a rede funciona.
