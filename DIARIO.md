@@ -162,3 +162,19 @@ Cada passo vira um script numerado em `gateway/`, com os arquivos de configuraç
 - Resultado: `net.ipv4.ip_forward = 1`, serviço `nftables` habilitado (link simbólico criado em `sysinit.target.wants`), e `nft list ruleset` mostrou as tabelas `inet filter` e `ip nat` exatamente como no arquivo, sem erro. A sessão SSH continuou viva depois de aplicar a política `drop`.
 - Observação: no meu computador o `nft -c` falhou só por falta de root (`Operation not permitted`), não por sintaxe. Por isso o script faz a checagem como root dentro da VM, antes de instalar as regras.
 - Ainda não testado: a saída real dos clientes pra internet, que só dá pra provar quando a VM cliente existir (passo do DHCP e depois o teste ponta a ponta).
+
+### Passo 3: servidor DHCP
+
+- Script `gateway/03-dhcp.sh` com `gateway/conf/dhcpd.conf` e `gateway/conf/isc-dhcp-server`.
+- Parâmetros entregues aos clientes: faixa dinâmica `192.168.10.100` a `192.168.10.200`, máscara `255.255.255.0`, gateway padrão `192.168.10.1`, servidor DNS `192.168.10.10` (a VM infra, que ainda não existe), domínio `cardeal.local` e broadcast `192.168.10.255`.
+- Justificativas pro relatório:
+  - Faixa lá em cima (.100 a .200) pra nunca colidir com os IPs fixos dos servidores (.1, .10 e .20), como o enunciado pede.
+  - Concessão curta (10 minutos de padrão, máximo de 2 horas) pra ver a troca DHCP completa (Discover, Offer, Request, Ack) nas capturas do Wireshark sem esperar horas, e pra testar renovação.
+  - Servidor escutando só na `enp0s8` (`INTERFACESv4="enp0s8"`): não faz sentido oferecer DHCP pela WAN, onde já existe o DHCP do NAT do VirtualBox.
+  - `authoritative`, porque este é o único servidor DHCP da LAN.
+- Detalhe do script: o pacote tenta iniciar o serviço assim que é instalado, mas ainda não existia configuração e a instalação falharia no meio. Pra evitar, o script cria temporariamente `/usr/sbin/policy-rc.d` (que nega o start durante a instalação), configura tudo, valida com `dhcpd -t` e só então liga o serviço. O arquivo é removido ao final (também via `trap`, se der erro no meio).
+- Rodei como root: `bash /home/theus/gateway/03-dhcp.sh`.
+- Resultado: instalou `isc-dhcp-server` 4.4.3-P1-8 (e as dependências `isc-dhcp-common`, `policycoreutils` e `selinux-utils`). A mensagem `policy-rc.d denied execution of start` confirmou que o bloqueio funcionou. O `dhcpd -t` aceitou a configuração. O serviço ficou `active (running)` rodando `dhcpd -4 -q -cf /etc/dhcp/dhcpd.conf enp0s8`, e o `ss` mostrou `0.0.0.0:67` escutando em UDP.
+- Observação: o serviço é gerenciado pelo script LSB do pacote (`/etc/init.d/isc-dhcp-server`), e o systemd cria a unidade automaticamente a partir dele, por isso a mensagem "is not a native service".
+- Ainda não testado: a entrega de endereço a um cliente real, que depende de criar a VM cliente. É nela que serão feitas também as capturas de DHCP no Wireshark.
+- Gateway fechado em três passos: IP fixo da LAN, NAT e DHCP.
