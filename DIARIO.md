@@ -210,3 +210,13 @@ Teste real do gateway: a cliente é instalada só pela LAN, passando pelo DHCP e
 - Sobre o tempo do ping por nome: os dois primeiros pings levaram ~1 s e o terceiro 3,1 s. A diferença (~2 s) é o sistema esperando o DNS `192.168.10.10`, que ainda não existe, estourar o tempo antes de cair no `1.1.1.1`. Isso confirma que o DNS provisório funciona como fallback. Quando o BIND da infra subir, esse atraso some.
 - Evidência: `relatorio/cliente-testes-rede.png`.
 - Conclusão: DHCP, roteamento e NAT do gateway comprovados com um cliente real. Ainda falta capturar o tráfego com o Wireshark (a cliente tem o MAC `08:00:27:E1:00:DC`) e provar a LAN com os serviços (DNS, web, Samba, e-mail).
+
+## Decisão: servidores também instalam pela LAN
+
+Antes eu tinha planejado dar uma placa NAT temporária pra infra e a mail só pra instalar pacotes e depois tirar. Mudei de ideia depois que a cliente instalou pela LAN de primeira.
+
+Justificativa: instalar pela LAN deixa a topologia final igual à que eu mostro no relatório, com só o gateway tendo saída pra internet. Com a placa NAT temporária eu teria um diagrama de "como instalou" e outro de "como ficou", e mais um passo pra lembrar de tirar a placa depois. Também vira mais um teste de graça do gateway (DHCP, NAT e DNS), que já tinha sido provado com a cliente. O único risco é depender do gateway estar ligado na hora de instalar, mas ele está funcionando e provado.
+
+Mudanças no `topologia/criar-vms.sh`: o tipo `servidor` (rede interna mais NAT temporária) foi removido. Agora existem só dois tipos: `gateway` (placa 1 NAT mais placa 2 na `cardeal-lan`) e `lan` (só a placa 1 na `cardeal-lan`), usado por infra, mail e cliente.
+
+Como fica o IP fixo: cada servidor pega um IP do DHCP (faixa .100 a .200) só pra instalar, e logo depois o script de cada serviço fixa o endereço (infra `192.168.10.10`, mail `192.168.10.20`). Como o DHCP não distribui .10 nem .20, a troca não dá conflito.

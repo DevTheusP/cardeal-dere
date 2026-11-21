@@ -13,12 +13,8 @@
 #
 # Topologia de rede:
 #   gateway: placa 1 NAT (WAN) + placa 2 rede interna cardeal-lan (LAN)
-#   infra, mail: placa 1 rede interna cardeal-lan
-#                + placa 2 NAT TEMPORARIA, só pra instalar pacotes.
-#   Depois que o gateway estiver funcionando, remover a placa temporária com:
-#     VBoxManage modifyvm <vm> --nic2 none
-#   cliente: só a placa 1 na rede interna cardeal-lan, sem NAT. Instala
-#            pela LAN, passando pelo gateway (DHCP, DNS e NAT de verdade).
+#   infra, mail, cliente: só a placa 1 na rede interna cardeal-lan, sem NAT.
+#            Instalam pela LAN, passando pelo gateway (DHCP, DNS e NAT de verdade).
 
 set -euo pipefail
 
@@ -43,8 +39,7 @@ executa() {
 # cria_vm NOME TIPO
 #   entrada:
 #     NOME : nome da VM no VirtualBox (gateway, infra, mail ou cliente)
-#     TIPO : "gateway" (placas NAT + rede interna), "servidor" (rede interna + NAT temporária)
-#            ou "lan" (só a rede interna)
+#     TIPO : "gateway" (placas NAT + rede interna) ou "lan" (só a rede interna)
 #   saída: VM registrada, com disco e ISO anexados (ou só os comandos, se DRY_RUN=1)
 cria_vm() {
     local nome="$1"
@@ -73,15 +68,10 @@ cria_vm() {
         executa VBoxManage modifyvm "$nome" \
             --nic1 nat \
             --nic2 intnet --intnet2 "$REDE_INTERNA"
-    elif [[ "$placas" == "lan" ]]; then
+    else
         # lan: só a placa 1 na rede interna, a internet vem pelo gateway
         executa VBoxManage modifyvm "$nome" \
             --nic1 intnet --intnet1 "$REDE_INTERNA"
-    else
-        # servidor: placa 1 na rede interna (LAN) e placa 2 em NAT só pra instalar pacotes
-        executa VBoxManage modifyvm "$nome" \
-            --nic1 intnet --intnet1 "$REDE_INTERNA" \
-            --nic2 nat
     fi
 
     # pasta onde o VirtualBox guarda as VMs (pra montar o caminho do disco)
@@ -122,13 +112,13 @@ fi
 
 case "$alvo" in
     gateway) cria_vm gateway gateway ;;
-    infra)   cria_vm infra servidor ;;
-    mail)    cria_vm mail servidor ;;
+    infra)   cria_vm infra lan ;;
+    mail)    cria_vm mail lan ;;
     cliente) cria_vm cliente lan ;;
     todas)
         cria_vm gateway gateway
-        cria_vm infra servidor
-        cria_vm mail servidor
+        cria_vm infra lan
+        cria_vm mail lan
         cria_vm cliente lan
         ;;
     *)
