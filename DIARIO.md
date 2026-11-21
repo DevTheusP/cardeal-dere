@@ -396,3 +396,13 @@ Contrapartida (pra ser honesto no relatório): se a infra cair, perde DNS, Web e
 - No primeiro login digitei a senha errada (`Login incorrect`) e o segundo funcionou. Só erro de digitação.
 - Evidência: `relatorio/mail-instalacao-ok.png`.
 - Próximo: fixar o IP `192.168.10.20` (o que o DNS já promete pra `mail.cardeal.local`), e depois configurar Postfix e Dovecot.
+
+## Etapa 13: IP fixo da mail
+
+- Script `email/01-ip-fixo.sh` com `email/conf/interfaces` (IP `192.168.10.20/24`, gateway `192.168.10.1`) e `email/conf/resolv.conf` (`search cardeal.local` e `nameserver 192.168.10.10`).
+- Mesmo cuidado da infra: trocar o IP derruba a sessão SSH, então a troca é agendada em segundo plano com `systemd-run` (unidade `troca-ip-mail`) e eu reconecto no IP novo. Ordem da troca: `ifdown` com a configuração antiga, instala a configuração nova, `ifup`, e só no fim o `resolv.conf`.
+- Diferença em relação à infra: o `resolv.conf` da mail já aponta pro BIND da infra (`192.168.10.10`), porque o DNS agora existe.
+- Acesso por SSH: acrescentei `Host mail` ao `~/.ssh/config` (`ProxyJump gateway`), começando em `192.168.10.105` (IP do DHCP) e depois trocado pra `192.168.10.20`.
+- Rodei: `scp -r ~/codes/cardeal-dere/email mail:~/`, `ssh mail`, `su -` e `bash /home/theus/email/01-ip-fixo.sh`. A sessão caiu, como previsto, e reconectei em `192.168.10.20`. A chave do host é a mesma do endereço antigo (`known by ... 192.168.10.105`).
+- Conferência na mail (`ip -br a; ip r; cat /etc/resolv.conf; getent hosts www.cardeal.local`): `enp0s3 UP 192.168.10.20/24`, `default via 192.168.10.1 dev enp0s3 onlink`, `resolv.conf` com `nameserver 192.168.10.10` e `192.168.10.10 www.cardeal.local` resolvido pelo BIND da infra.
+- Próximo: configurar o e-mail (Postfix pra envio e Dovecot pra leitura) com as contas `joao@cardeal.local` e `matheus@cardeal.local`.
