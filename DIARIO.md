@@ -296,3 +296,17 @@ A infra vai hospedar DNS, Web e Samba (os três são leves e não brigam entre s
 - Teste a partir da cliente (entrei por `ssh cliente`, usando a gateway como ponte, com `Host cliente` no `~/.ssh/config` apontando pro `192.168.10.101`): `getent hosts www.cardeal.local mail.cardeal.local deb.debian.org` respondeu `192.168.10.10 www.cardeal.local`, `192.168.10.20 mail.cardeal.local` e os endereços do `deb.debian.org` pelo forwarder. A resposta veio na hora, sem o atraso de ~2 s que a cliente tinha antes, porque o primeiro DNS que o DHCP entrega (`192.168.10.10`) agora existe. O DNS está provado pra LAN.
 - Detalhe: o `deb.debian.org` apareceu só com endereços IPv6 porque o `getent` prefere IPv6 quando existe resposta. A rede não tem saída IPv6, mas programas como o `curl` e o `apt` caem sozinhos pro IPv4.
 - Pendente: tirar o `1.1.1.1` da lista de DNS do DHCP, já que agora o BIND da infra faz o encaminhamento. E a captura do Wireshark da consulta DNS.
+
+## Etapa 10: Web (Apache) na infra
+
+- Script `web/01-web.sh` com `web/conf/cardeal.conf` (site) e `web/site/index.html` (página da empresa).
+- Decisões de projeto (justificativas pro relatório):
+  - Site próprio (`VirtualHost`) com `ServerName www.cardeal.local` e `ServerAlias infra.cardeal.local`, em vez de editar a página padrão do Apache. Fica mais limpo de explicar e de refazer.
+  - Página padrão (`000-default`) desativada, pra quem acessa pelo IP também cair na página da Cardeal.
+  - Logs separados do site (`cardeal-access.log` e `cardeal-error.log`), que servem de evidência de quem acessou a página na hora do teste.
+  - A infra tem IP estático (`192.168.10.10`), como o enunciado pede pro servidor Web, e o acesso é por `www.cardeal.local` (resolvido pelo BIND).
+- Rodei: `scp -r ~/codes/cardeal-dere/web infra:~/`, `ssh infra`, `su -` e `bash /home/theus/web/01-web.sh`.
+- Instalou `apache2` 2.4.71 e o `curl` (mais 18 dependências). O pacote ativou o site `000-default` na instalação e o script desativou e ativou o `cardeal`, nessa ordem. `apache2ctl configtest` deu `Syntax OK`.
+- Resultado: `apache2` `active (running)` e habilitado no boot, escutando em `0.0.0.0:80`. `curl -sI http://www.cardeal.local` retornou `HTTP/1.1 200 OK`, `Server: Apache/2.4.71 (Debian)`, `Content-Type: text/html` e `Content-Length: 983`. O `curl -s` mostrou o começo da página (`<!DOCTYPE html>`, título `Cardeal Ltda`).
+- Observação: o `curl` rodado na própria infra já resolve o nome pelo BIND dela mesma (o `resolv.conf` aponta pra `192.168.10.10`), então isso também confirma que o DNS e o Web trabalham juntos.
+- Ainda não testado: o acesso a partir da cliente, que é o que vai virar a captura do Wireshark (consulta DNS, handshake TCP e o GET).
