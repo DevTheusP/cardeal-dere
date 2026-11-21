@@ -346,3 +346,38 @@ A mail vai hospedar o e-mail (Postfix pra envio e Dovecot pra leitura), numa VM 
 - Mesma configuração das outras VMs: 512 MB, 1 CPU, disco dinâmico de 8 GB, controladora SATA AHCI, ISO do Debian 13 no leitor.
 - Prints em `relatorio/`: `mail-sistema-placa-mae.png`, `mail-sistema-processador.png`, `mail-sistema-aceleracao.png`, `mail-armazenamento.png` e `mail-rede-adaptador1.png`.
 - Plano: instalar o Debian com só SSH server e utilitários padrão (nenhum servidor de e-mail marcado no instalador, o Postfix e o Dovecot entram por script pra ficar reproduzível), depois fixar o IP `192.168.10.20` (o que o DNS já promete pra `mail.cardeal.local`) e então configurar o e-mail.
+
+## Conferência com o parecer prévio
+
+Comparei o que foi feito com o parecer prévio (João Godinho e Matheus Persch). Dos 10 passos do plano, 8 conferem e 2 tiveram desvio, explicados abaixo. O parecer é um plano, então é normal a execução ajustar alguma coisa, desde que fique claro o porquê.
+
+### O que confere
+
+- VMs: três de servidor (gateway, infra e mail) mais uma cliente, rede interna `cardeal-lan` e gateway com duas placas (interna e NAT).
+- DHCP (`isc-dhcp-server`) na gateway, com a faixa `192.168.10.100` a `192.168.10.200`, máscara `255.255.255.0`, gateway `192.168.10.1` e DNS, com os servidores em IP fixo fora da faixa.
+- Apache e Samba juntos na VM de conteúdo (infra), com IP fixo `192.168.10.10`.
+- DNS com a zona `cardeal.local`, os registros `www` e `mail` e o MX apontando pro servidor de e-mail.
+- Teste pelo cliente: IP por DHCP, nomes resolvidos, página aberta e arquivos acessados, tudo provado. Falta trocar e-mail entre dois usuários.
+
+### Desvio 1: nftables no lugar do iptables
+
+O parecer falava em roteamento e NAT com `iptables`, mas usei `nftables`. Justificativa: o `nftables` é o substituto moderno do `iptables` e é o padrão do Debian 13, que nem traz o `iptables` instalado. O resultado é o mesmo (roteamento da LAN pra WAN e mascaramento do NAT), e as regras ficam num arquivo único e legível, fácil de versionar no git.
+
+### Desvio 2: DNS na infra e não na gateway
+
+O parecer colocava o BIND9 na VM de gateway, mas coloquei na infra, junto com o Apache e o Samba. Mantive assim por estes motivos:
+
+- A gateway é a porta de entrada e saída de toda a rede, então prefiro que ela faça só o trabalho de borda (rotear, NAT e DHCP). Quanto menos serviço nela, menos risco: um erro de configuração no BIND não derruba o roteamento nem o DHCP, e a rede inteira continua de pé.
+- Memória: as VMs têm só 512 MB. A infra tinha 354 MB livres depois de instalada, bastante pra DNS, Web e Samba juntos.
+- O DNS faz sentido junto do Web: o `www.cardeal.local` aponta pra própria infra, então os nomes e o conteúdo da empresa ficam na mesma máquina.
+- Não muda nada de protocolo nem de funcionalidade. O DHCP continua entregando o servidor DNS aos clientes, só que o endereço é `192.168.10.10` (infra) em vez de `192.168.10.1`.
+- Já está funcionando e provado: a cliente resolveu `www.cardeal.local`, `mail.cardeal.local` e nomes da internet pelo BIND da infra.
+
+Contrapartida (pra ser honesto no relatório): se a infra cair, perde DNS, Web e Samba juntos. Pra um laboratório isso é aceitável, e a gateway continua roteando normalmente.
+
+### Pendências que o parecer ainda pede
+
+- E-mail na VM mail (Postfix e Dovecot) com contas `usuario@cardeal.local`. Vou criar `joao@cardeal.local` e `matheus@cardeal.local`, os mesmos nomes do Samba e os dois autores do parecer, e testar a troca de e-mail entre os dois.
+- Capturas no Wireshark (DHCP, DNS, HTTP e e-mail) e análise.
+- Relatório, com a topologia e as justificativas.
+- Tirar o `1.1.1.1` da lista de DNS do DHCP, já que o BIND da infra faz o encaminhamento.
