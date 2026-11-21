@@ -21,7 +21,9 @@ Registro de cada passo: o que foi feito, comandos, saídas relevantes e problema
 
 ## Decisões de projeto (2026-11-21)
 
-### Distro: Debian 12 netinst, sem interface gráfica
+### Distro: Debian 13 (trixie) netinst, sem interface gráfica
+
+Obs: a decisão inicial era Debian 12, mas a página oficial de download já entrega a 13.7.0 como estável, então usei a 13 pra não instalar uma versão que já virou oldstable. Os pacotes que preciso são os mesmos.
 
 Justificativa: o enunciado pede Linux por causa de memória, então quanto mais leve melhor. Sem interface gráfica cada VM roda com uns 512 MB de RAM e sobra memória pro meu PC aguentar 4 VMs ligadas ao mesmo tempo. Debian é estável, tem tudo que preciso (BIND, Apache, Samba, Postfix, Dovecot, DHCP) direto nos repositórios e a documentação é farta, então se der erro acho a solução rápido. Ubuntu Server serviria também, mas é mais pesado e vem com snap que eu não preciso pra nada aqui.
 
@@ -44,3 +46,11 @@ O enunciado pede no mínimo 3 VMs e que eu justifique a distribuição.
 - **infra (DNS + Web + Samba):** são serviços leves e que não brigam entre si. O DNS fica junto do Web porque os dois são de "nome e página da empresa", e o Samba entra aqui pra não gastar uma VM só pra compartilhar arquivo.
 - **mail (Postfix + Dovecot):** separei o e-mail numa VM só dele porque é o serviço mais chato de configurar e mais fácil de quebrar. Se eu errar algo no Postfix, não derruba o DNS e o Web, e ainda fica fácil de capturar o tráfego de e-mail no Wireshark sem ruído de outros serviços.
 - **cliente:** VM extra só pra testar tudo como se fosse um funcionário (pegar IP por DHCP, resolver nome, abrir a página, acessar o Samba e mandar e-mail). Não conta nas 3 mínimas, mas sem ela eu não teria como provar que a rede funciona.
+
+## Etapa 2: download da ISO
+
+- ISO escolhida: `debian-13.7.0-amd64-netinst.iso` (756 MB), guardada em `~/VirtualBox ISOs/`, fora do repositório pra não ir pro git.
+- Tentativa 1: `wget ...`. Erro: `zsh: command not found: wget`. Solução: usar `curl -L -C - -O <url>`, que já estava instalado (`-C -` retoma o download se cair).
+- Download concluído em 13 segundos (média de 55 MB/s).
+- Verificação de integridade: o hash SHA256 veio do `SHA256SUMS` oficial do Debian e foi conferido com `sha256sum -c`. Resultado: `debian-13.7.0-amd64-netinst.iso: SUCESSO`.
+- SHA256: `a7ef94ac2fb9a7fec454552abd629b7cc9d5155c886165a45649f5ce6167e355`.
