@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 640" width="1000" height="640" font-family="DejaVu Sans, Arial, sans-serif">
+  <rect width="1000" height="640" fill="#ffffff"/>
+
+  <text x="500" y="30" text-anchor="middle" font-size="20" font-weight="bold" fill="#222">Topologia da rede da Cardeal Ltda (cardeal.local)</text>
+
+  <!-- Internet -->
+  <ellipse cx="500" cy="85" rx="95" ry="33" fill="#e8f1fb" stroke="#4a76a8" stroke-width="2"/>
+  <text x="500" y="91" text-anchor="middle" font-size="18" font-weight="bold" fill="#1f3f66">Internet</text>
+
+  <!-- link Internet - gateway -->
+  <line x1="500" y1="118" x2="500" y2="165" stroke="#444" stroke-width="2.5"/>
+  <text x="515" y="146" font-size="13" fill="#333">NAT do VirtualBox (enp0s3, 10.0.2.15)</text>
+
+  <!-- gateway -->
+  <rect x="330" y="165" width="340" height="120" rx="8" fill="#fff4e0" stroke="#c98a1b" stroke-width="2"/>
+  <text x="500" y="190" text-anchor="middle" font-size="17" font-weight="bold" fill="#5a3b00">gateway</text>
+  <text x="500" y="212" text-anchor="middle" font-size="13" fill="#333">WAN enp0s3: NAT (10.0.2.15)</text>
+  <text x="500" y="231" text-anchor="middle" font-size="13" fill="#333">LAN enp0s8: 192.168.10.1</text>
+  <text x="500" y="252" text-anchor="middle" font-size="13" font-weight="bold" fill="#5a3b00">Roteamento e NAT (nftables)</text>
+  <text x="500" y="271" text-anchor="middle" font-size="13" font-weight="bold" fill="#5a3b00">DHCP (isc-dhcp-server)</text>
+
+  <!-- link gateway - rede interna -->
+  <line x1="500" y1="285" x2="500" y2="345" stroke="#444" stroke-width="2.5"/>
+
+  <!-- rede interna -->
+  <rect x="60" y="345" width="880" height="22" rx="11" fill="#dfeedd" stroke="#4c8a3f" stroke-width="2"/>
+  <text x="500" y="361" text-anchor="middle" font-size="13" font-weight="bold" fill="#244a1c">Rede interna cardeal-lan, 192.168.10.0/24 (VirtualBox)</text>
+
+  <!-- links para as maquinas -->
+  <line x1="190" y1="367" x2="190" y2="420" stroke="#444" stroke-width="2.5"/>
+  <line x1="500" y1="367" x2="500" y2="420" stroke="#444" stroke-width="2.5"/>
+  <line x1="810" y1="367" x2="810" y2="420" stroke="#444" stroke-width="2.5"/>
+
+  <!-- infra -->
+  <rect x="40" y="420" width="300" height="150" rx="8" fill="#eef0fb" stroke="#4a55a8" stroke-width="2"/>
+  <text x="190" y="446" text-anchor="middle" font-size="17" font-weight="bold" fill="#1f2866">infra</text>
+  <text x="190" y="468" text-anchor="middle" font-size="13" fill="#333">192.168.10.10 (IP fixo)</text>
+  <text x="190" y="494" text-anchor="middle" font-size="13" font-weight="bold" fill="#1f2866">DNS (BIND9)</text>
+  <text x="190" y="514" text-anchor="middle" font-size="13" font-weight="bold" fill="#1f2866">Web (Apache), www.cardeal.local</text>
+  <text x="190" y="534" text-anchor="middle" font-size="13" font-weight="bold" fill="#1f2866">Arquivos (Samba, SMB)</text>
+  <text x="190" y="556" text-anchor="middle" font-size="12" fill="#555">usuários joao e matheus</text>
+
+  <!-- mail -->
+  <rect x="350" y="420" width="300" height="150" rx="8" fill="#fbeef0" stroke="#a84a55" stroke-width="2"/>
+  <text x="500" y="446" text-anchor="middle" font-size="17" font-weight="bold" fill="#66202a">mail</text>
+  <text x="500" y="468" text-anchor="middle" font-size="13" fill="#333">192.168.10.20 (IP fixo)</text>
+  <text x="500" y="494" text-anchor="middle" font-size="13" font-weight="bold" fill="#66202a">Postfix (SMTP, porta 25)</text>
+  <text x="500" y="514" text-anchor="middle" font-size="13" font-weight="bold" fill="#66202a">Dovecot (IMAP 143 e POP3 110)</text>
+  <text x="500" y="556" text-anchor="middle" font-size="12" fill="#555">joao@cardeal.local, matheus@cardeal.local</text>
+
+  <!-- cliente -->
+  <rect x="660" y="420" width="300" height="150" rx="8" fill="#eefbf3" stroke="#3f8a5a" stroke-width="2"/>
+  <text x="810" y="446" text-anchor="middle" font-size="17" font-weight="bold" fill="#1c4a2c">cliente</text>
+  <text x="810" y="468" text-anchor="middle" font-size="13" fill="#333">IP por DHCP (faixa .100 a .200)</text>
+  <text x="810" y="494" text-anchor="middle" font-size="13" font-weight="bold" fill="#1c4a2c">Máquina de testes</text>
+  <text x="810" y="514" text-anchor="middle" font-size="13" fill="#333">exemplo recebido: 192.168.10.101</text>
+  <text x="810" y="556" text-anchor="middle" font-size="12" fill="#555">DNS usado: 192.168.10.10</text>
+
+  <!-- rodape -->
+  <text x="500" y="605" text-anchor="middle" font-size="12" fill="#555">Todas as VMs: Debian 13 sem interface gráfica, 1 CPU, 512 MB de RAM, disco de 8 GB. Gateway padrão da LAN: 192.168.10.1.</text>
+  <text x="500" y="624" text-anchor="middle" font-size="12" fill="#555">Servidores com IP fixo fora da faixa do DHCP (192.168.10.100 a 192.168.10.200).</text>
+</svg>

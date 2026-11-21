@@ -504,3 +504,8 @@ Todas as mensagens têm o MAC da cliente `08:00:27:e1:00:dc` e o servidor DHCP �
 - Protocolos: Ethernet, IP, TCP (porta 25) e SMTP.
 
 - Prints do Wireshark com cada captura aberta: `relatorio/wireshark-dns.png` (consultas e respostas do DNS, com a infra respondendo `A 192.168.10.10`), `relatorio/wireshark-http.png` (handshake TCP, `GET / HTTP/1.1` e `HTTP/1.1 200 OK (text/html)`) e `relatorio/wireshark-email.png` (a conversa SMTP inteira, da conexão da cliente até o `221 Bye`, com a mensagem em texto puro).
+
+## Topologia
+
+- Diagrama em `topologia/topologia.png` (e o fonte editável `topologia/topologia.svg`, de onde gerei o PNG com o `rsvg-convert`). Mostra a Internet ligada à gateway pelo NAT do VirtualBox (`enp0s3`, `10.0.2.15`), a gateway com a LAN `enp0s8` em `192.168.10.1` (roteamento, NAT com nftables e DHCP), a rede interna `cardeal-lan` (`192.168.10.0/24`) e as três máquinas ligadas nela: infra (`192.168.10.10`, DNS, Web e Samba), mail (`192.168.10.20`, Postfix e Dovecot) e cliente (IP por DHCP na faixa `.100` a `.200`).
+- Desenhei o SVG à mão (em vez de usar uma ferramenta de diagrama) pra controlar o layout, e conferi o PNG olhando a imagem antes de commitar.
