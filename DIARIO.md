@@ -64,3 +64,14 @@ O enunciado pede no mínimo 3 VMs e que eu justifique a distribuição.
 - Decisão: a netinst baixa os pacotes pela internet durante a instalação, mas os servidores só enxergam a rede interna e o gateway ainda não existe funcionando. Por isso a placa NAT temporária nos servidores, que depois sai com `VBoxManage modifyvm <vm> --nic2 none`, e o tráfego passa a sair pelo gateway (assim o teste de acesso externo prova que o gateway funciona de verdade).
 - Simulação testada antes de rodar. Detalhe corrigido: a simulação imprimia "VM criada" mesmo sem criar nada, agora avisa que é simulação.
 - Prints pro relatório (item 3b): depois de criar cada VM, abrir Configurações no VirtualBox e tirar print das telas Sistema, Armazenamento e Rede, salvando em `relatorio/`.
+
+### VM gateway criada
+
+- Rodei a simulação (`DRY_RUN=1 ./criar-vms.sh gateway`) e conferi os 7 comandos antes de criar. A última linha confirmou que nada tinha sido criado.
+- Rodei `./criar-vms.sh gateway`. Saída: VM registrada (UUID `272c4b2c-a4af-4905-a8b4-8c58f20e1da0`), arquivo de configuração em `~/VirtualBox VMs/gateway/gateway.vbox`, disco criado (UUID `5cb74bb2-a85c-4709-9e2a-029b6ddb87ca`) e a mensagem `VM 'gateway' criada.`
+- Conferência do disco com `VBoxManage showmediuminfo`:
+  - `Format variant: dynamic default`
+  - `Capacity: 8192 MBytes`
+  - `Size on disk: 2 MBytes`
+- Conclusão: o disco é dinâmico, ocupa 2 MB agora e cresce até 8 GB conforme o Debian gravar dados. Preferi dinâmico porque com 4 VMs o disco fixo reservaria 32 GB de uma vez no SSD, e o desempenho de disco não faz diferença pra esse trabalho.
+- Pendente: prints das telas Sistema, Armazenamento e Rede da VM gateway em `relatorio/`.
