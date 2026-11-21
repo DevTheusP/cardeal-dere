@@ -502,3 +502,5 @@ Todas as mensagens têm o MAC da cliente `08:00:27:e1:00:dc` e o servidor DHCP �
 - Detalhe de segurança, visível na captura: a lista de capacidades (`250-...`) não tem `STARTTLS` nem `AUTH`. Isso confirma que o servidor não oferece TLS (desliguei de propósito, no laboratório) nem autenticação no envio (o Postfix libera por origem, via `mynetworks`). Por isso o tráfego aparece inteiro em texto puro no Wireshark, inclusive o corpo da mensagem.
 - O identificador `D7A7740086` é o código da fila do Postfix, o mesmo que dá pra procurar no log da mail.
 - Protocolos: Ethernet, IP, TCP (porta 25) e SMTP.
+
+- Prints do Wireshark com cada captura aberta: `relatorio/wireshark-dns.png` (consultas e respostas do DNS, com a infra respondendo `A 192.168.10.10`), `relatorio/wireshark-http.png` (handshake TCP, `GET / HTTP/1.1` e `HTTP/1.1 200 OK (text/html)`) e `relatorio/wireshark-email.png` (a conversa SMTP inteira, da conexão da cliente até o `221 Bye`, com a mensagem em texto puro).
