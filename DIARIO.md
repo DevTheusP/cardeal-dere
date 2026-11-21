@@ -126,3 +126,26 @@ Problemas e soluções (item i do relatório):
 - No campo do login do usuário digitei algo inválido (o nome de usuário precisa começar com letra minúscula). O instalador recusou e, ao voltar, deixou o valor inválido como padrão, então foi preciso digitar o login explicitamente.
 - Na tela do GRUB a ordem das opções era diferente do esperado (1 era "Enter device manually" e 2 era `/dev/sda`). Lição: ler a lista antes de responder, em vez de confiar na posição.
 - A ISO precisa ser ejetada antes do primeiro reboot, senão o instalador sobe de novo.
+
+## Etapa 5: configuração do gateway
+
+Cada passo vira um script numerado em `gateway/`, com os arquivos de configuração em `gateway/conf/`. Os scripts são mandados pra VM com `scp` e rodados como root.
+
+### Acesso à VM por SSH
+
+- O console da VM não aceita colar texto, então criei um redirecionamento de porta no NAT: `VBoxManage controlvm gateway natpf1 "ssh,tcp,127.0.0.1,2222,,22"` (porta 2222 do meu PC pra porta 22 da VM, só no loopback).
+- Entrada: `ssh -p 2222 theus@127.0.0.1`. Envio dos scripts: `scp -P 2222 -r ~/codes/cardeal-dere/gateway theus@127.0.0.1:~/`.
+- Como a senha do root foi definida no instalador, o `sudo` não vem instalado. Uso `su -` pra virar root.
+
+### O que o sistema trazia (levantado antes de escrever os scripts)
+
+- Rede gerenciada por `ifupdown`: o `networking` estava ativo e o `systemd-networkd` inativo. A configuração fica em `/etc/network/interfaces` (e em `/etc/network/interfaces.d/`). Só a `enp0s3` estava configurada, por DHCP.
+- O `nftables` (1.1.3) já vinha instalado. O `command -v nft` não achou porque `/usr/sbin` não está no PATH do usuário comum. Usarei `nftables` pro NAT.
+- DHCP: o `isc-dhcp-server` (4.4.3-P1-8) está no repositório do Debian 13, junto com o `kea-dhcp4-server` e o `dnsmasq`. Escolhi o `isc-dhcp-server` porque o arquivo de configuração é direto e é o mais documentado, o que ajuda a explicar a troca de mensagens DHCP no Wireshark. Apesar de o projeto ISC ter encerrado o desenvolvimento, o pacote continua disponível.
+
+### Passo 1: IP fixo da LAN
+
+- Script `gateway/01-ip-lan.sh` com o arquivo `gateway/conf/enp0s8`: IP `192.168.10.1/24` na `enp0s8`, sem gateway (essa máquina é o gateway). O script copia a configuração pra `/etc/network/interfaces.d/enp0s8` e reinicia só essa interface, sem mexer na `enp0s3` (a sessão SSH não cai).
+- Rodei como root: `bash /home/theus/gateway/01-ip-lan.sh`.
+- Resultado: `enp0s8 UP 192.168.10.1/24 fe80::a00:27ff:fe34:dcdc/64`. O IPv6 de link local bate com o MAC do Adaptador 2 (`08:00:27:34:DC:DC`), confirmando que a `enp0s8` é a placa da `cardeal-lan`.
+- Próximos passos: `02` (roteamento e NAT) e `03` (DHCP).
