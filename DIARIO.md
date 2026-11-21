@@ -436,3 +436,30 @@ Contrapartida (pra ser honesto no relatório): se a infra cair, perde DNS, Web e
 - Correção certa: `mail_inbox_path = ~/Maildir` (apontar explicitamente pra raiz do Maildir) no `email/conf/99-cardeal.conf`. Depois disso: `INBOX messages=4` e a leitura pelo IMAP funcionou.
 - Lição pro relatório: ao trocar o formato de caixa de um serviço, conferir também os parâmetros do padrão da distribuição que continuam valendo (aqui o do INBOX), e testar a leitura além da entrega. Valeu também ter usado o log e o `doveadm` pra achar a causa em vez de ficar chutando, e ter testado a correção sem alterar a configuração antes de aplicar.
 - Como o script é idempotente (pacotes já instalados, contas puladas, só reaplica a configuração e reinicia), reaplicá-lo duas vezes na correção foi seguro.
+
+## Etapa 15: captura do DHCP no Wireshark
+
+### Como capturei
+
+- O Wireshark não precisa ser instalado dentro das VMs: o VirtualBox grava o tráfego de uma placa de rede de uma VM direto em arquivo, até na rede interna. Gravei na placa da cliente (que participa da conversa), com `VBoxManage controlvm cliente nictracefile1 <arquivo>` e `VBoxManage controlvm cliente nictrace1 on`.
+- Pra forçar o ciclo completo do DHCP, na cliente (como root) agendei a queda e a subida da placa: `systemd-run --on-active=3 --unit=renova-dhcp /bin/sh -c 'ifdown enp0s3; sleep 2; ifup enp0s3'`. Depois desliguei a gravação com `VBoxManage controlvm cliente nictrace1 off`.
+- A sessão SSH não caiu, porque o servidor devolveu o mesmo IP (`192.168.10.101`) em 2 segundos e uma conexão TCP sobrevive a isso.
+- O arquivo bruto tinha 1068 pacotes, porque pegou também o tráfego da minha sessão SSH. Filtrei só o DHCP com o `tshark` (`-Y 'bootp && frame.number >= 920' -w dhcp.pcapng -F pcapng`), ficando com 5 pacotes em `wireshark/dhcp.pcapng`. O VirtualBox grava em `.pcap`, e o `tshark` converteu pra `.pcapng`, que é o formato que o enunciado pede.
+
+### Análise das mensagens (item 2a do enunciado)
+
+Todas as mensagens têm o MAC da cliente `08:00:27:e1:00:dc` e o servidor DHCP é a gateway (`192.168.10.1`, MAC `08:00:27:34:dc:dc`). O cliente usa a porta UDP 68 e o servidor a 67.
+
+| # | Mensagem | IP de origem | IP de destino | Observação |
+|---|---|---|---|---|
+| 1 | Release (tipo 7) | 192.168.10.101 | 192.168.10.1 | A cliente devolve o endereço quando a placa cai. Vai direto pro servidor (unicast), porque a cliente ainda tem IP. |
+| 2 | Discover (tipo 1) | 0.0.0.0 | 255.255.255.255 | Broadcast: a cliente ainda não tem IP e procura um servidor DHCP. MAC de destino `ff:ff:ff:ff:ff:ff`. |
+| 3 | Offer (tipo 2) | 192.168.10.1 | 192.168.10.101 | O servidor oferece o `192.168.10.101` (campo "Your IP"). |
+| 4 | Request (tipo 3) | 0.0.0.0 | 255.255.255.255 | Broadcast: a cliente pede formalmente o endereço oferecido (e avisa os outros servidores que escolheu este). |
+| 5 | Ack (tipo 5) | 192.168.10.1 | 192.168.10.101 | O servidor confirma a concessão e entrega as opções. |
+
+- As mensagens 2 a 5 usam o mesmo identificador de transação (`0x85301bfa`), que liga as quatro como uma conversa só. O Release tem outro (`0x3ffc0f1b`), porque é uma conversa separada.
+- O Discover e o Request vão de `0.0.0.0` pra `255.255.255.255` porque a cliente ainda não tem endereço (o Request também, pois ainda não confirmou). O Offer e o Ack já vão pro IP da cliente (unicast), mas só chegam nela pelo MAC dela.
+- Opções que o servidor entregou no Ack: máscara `255.255.255.0`, roteador (gateway padrão) `192.168.10.1`, servidores DNS `192.168.10.10` e `1.1.1.1` (a ordem que configurei no `dhcpd.conf`), domínio `cardeal.local`, tempo de concessão de `600` segundos (10 minutos, o `default-lease-time` que escolhi), servidor DHCP `192.168.10.1` e broadcast `192.168.10.255`. Tudo bate com o `dhcp/conf/dhcpd.conf`.
+- Protocolos usados na troca (camadas): Ethernet (enlace), IP e UDP (rede e transporte) e DHCP (aplicação). O DHCP usa UDP (não TCP) porque o cliente ainda não tem endereço pra abrir uma conexão.
+- Lição pro relatório: o cliente é o `dhcpcd`, e a placa teve o ciclo completo (Release e depois Discover, Offer, Request, Ack). O 920 do arquivo bruto era um Release que o `ifdown` mandou.
