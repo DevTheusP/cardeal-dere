@@ -246,3 +246,26 @@ A infra vai hospedar DNS, Web e Samba (os três são leves e não brigam entre s
 - Erro meu (corrigido): usei `systemctl get-default` como teste de "sem ambiente gráfico" e esperava `multi-user.target`, mas veio `graphical.target`. No Debian esse é o alvo padrão mesmo sem desktop instalado, então o teste certo é procurar os pacotes gráficos. Lição pro relatório: conferir o fato direto em vez de confiar num indicador indireto.
 - Evidência: `relatorio/infra-instalacao-ok.png`.
 - Próximo: fixar o IP `192.168.10.10` e configurar DNS (BIND), Web (Apache) e Samba, um serviço por vez.
+
+## Etapa 8: IP fixo da infra e acesso por SSH em ponte
+
+### Acesso por SSH à infra
+
+- A infra fica só na rede interna, então não tem redirecionamento de porta como a gateway. Em vez de abrir outra porta no VirtualBox, uso a gateway como ponte (ProxyJump do OpenSSH). Acrescentei ao `~/.ssh/config`:
+  - `Host gateway`: `HostName 127.0.0.1`, `Port 2222`, `User theus`.
+  - `Host infra`: `HostName 192.168.10.10` (começou em `192.168.10.103`, o IP do DHCP), `User theus`, `ProxyJump gateway`.
+- Com isso `ssh infra` e `scp -r ~/codes/cardeal-dere/infra infra:~/` funcionam direto do meu PC, passando pela gateway. Evita digitar comandos na janela da VM (o console não aceita colar).
+- Na primeira conexão aparece "<no hostip for proxy command>", que é normal quando se passa por uma ponte.
+
+### IP fixo 192.168.10.10
+
+- Script `infra/01-ip-fixo.sh` com `infra/conf/interfaces` (IP `192.168.10.10/24`, gateway `192.168.10.1`) e `infra/conf/resolv.conf` (`search cardeal.local` e `nameserver 1.1.1.1`).
+- Cuidado de projeto: trocar o IP derruba a minha própria sessão SSH (entrei pelo IP antigo). Se o script fizesse `ifdown` e `ifup` direto, a conexão cairia no meio e o `ifup` poderia morrer junto com a sessão, deixando a máquina sem rede. Por isso o script agenda a troca em segundo plano com `systemd-run --on-active=3` (unidade `troca-ip-infra`), e eu reconecto no IP novo.
+- Ordem da troca, importante: `ifdown` com a configuração antiga ainda no lugar (solta o IP do DHCP direito), instala a configuração nova de rede, `ifup` com o IP fixo e só no fim instala o `resolv.conf` (se fosse antes, o cliente DHCP apagaria).
+- Rodei como root: `bash /home/theus/infra/01-ip-fixo.sh`. A sessão caiu por timeout, como previsto. Reconectei em `192.168.10.10`. O aviso da chave do host mostrou que ela é a mesma do endereço antigo (`known by ... 192.168.10.103`), então é a mesma máquina com outro IP.
+- Conferência na infra (`ip -br a; ip r; cat /etc/resolv.conf`):
+  - `enp0s3 UP 192.168.10.10/24` (sem IPv6 de link local, porque o arquivo novo não tem `inet6 auto`).
+  - `default via 192.168.10.1 dev enp0s3 onlink` (sem `proto dhcp`, confirmando o IP fixo).
+  - `resolv.conf` com `search cardeal.local` e `nameserver 1.1.1.1`.
+- DNS provisório: a infra usa o `1.1.1.1` até o BIND subir. Quando o BIND estiver funcionando, o `resolv.conf` dela passa a apontar pra ela mesma.
+- Ainda pendente: teste de internet pela LAN a partir da infra (`ping -c 2 192.168.10.1; ping -c 2 deb.debian.org`).
