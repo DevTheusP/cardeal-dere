@@ -279,3 +279,18 @@ A infra vai hospedar DNS, Web e Samba (os três são leves e não brigam entre s
 - As seções anteriores deste diário citam os caminhos antigos porque descrevem o que foi feito na época. O histórico do git acompanhou a mudança de nome dos arquivos.
 - Criei também a pasta `infra/`, que não está no exemplo do PDF, pro script do IP fixo da VM infra (o IP é da máquina, não de um serviço em particular).
 - O README foi atualizado com a estrutura real e a tabela de máquinas e serviços.
+
+## Etapa 9: DNS (BIND) na infra
+
+- Script `dns/01-dns.sh` com cinco arquivos em `dns/conf/`: `named.conf.options`, `named.conf.local`, `db.cardeal.local` (zona direta), `db.192.168.10` (zona reversa) e `resolv.conf`.
+- Decisões de projeto (justificativas pro relatório):
+  - `www` e `mail` como registros `A` (não `CNAME`): o enunciado pede que o DNS indique os endereços IP dos servidores, e a resposta com o IP fica direta na captura do Wireshark.
+  - Também tem `ns1`, `gateway` e `infra`, o registro MX (`10 mail.cardeal.local.`) e a zona reversa, útil pro e-mail e pras capturas.
+  - `forwarders { 1.1.1.1; }`: o que não é da zona `cardeal.local` vai pra fora, então a LAN continua resolvendo nomes da internet.
+  - `allow-query` e `allow-recursion` só pra `127.0.0.1` e `192.168.10.0/24`, pro DNS não responder a qualquer um. Escuta só no loopback e no `192.168.10.10`, com IPv6 desligado.
+  - O script só troca o `resolv.conf` da infra pra apontar pra ela mesma se o `dig` provar que o BIND respondeu `192.168.10.10` pra `www.cardeal.local`. Assim um erro não deixa a máquina sem DNS.
+- Rodei: `scp -r ~/codes/cardeal-dere/dns infra:~/`, `ssh infra`, `su -` e `bash /home/theus/dns/01-dns.sh`.
+- Instalou `bind9`, `bind9-utils` e `dns-root-data` (o `bind9-dnsutils` já estava). `named-checkconf` passou, as duas zonas carregaram (serial `2026112101`, OK) e o `named` ficou `active (running)`, habilitado no boot.
+- Testes do script, todos certos: `www.cardeal.local` = `192.168.10.10`, `mail.cardeal.local` = `192.168.10.20`, MX = `10 mail.cardeal.local.`, reverso do `192.168.10.20` = `mail.cardeal.local.` e `deb.debian.org` resolvido via forwarder (`debian.map.fastlydns.net` e IPs reais).
+- No log do `named` aparecem mensagens `network unreachable resolving './NS/IN': 2001:...`: é o BIND tentando falar com servidores raiz por IPv6, que essa rede não tem. Não atrapalha, ele cai pro IPv4 (o `deb.debian.org` resolveu). Se incomodar, dá pra forçar IPv4 com `-4` em `/etc/default/named`.
+- Ainda não testado: a resolução a partir de um cliente (a VM cliente), que é o que prova o DNS pra LAN e vai ser a captura do Wireshark.
