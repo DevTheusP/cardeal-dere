@@ -269,3 +269,13 @@ A infra vai hospedar DNS, Web e Samba (os três são leves e não brigam entre s
   - `resolv.conf` com `search cardeal.local` e `nameserver 1.1.1.1`.
 - DNS provisório: a infra usa o `1.1.1.1` até o BIND subir. Quando o BIND estiver funcionando, o `resolv.conf` dela passa a apontar pra ela mesma.
 - Teste de internet pela LAN a partir da infra (`ping -c 2 192.168.10.1; ping -c 2 deb.debian.org`): o gateway respondeu em ~0,2 ms e `deb.debian.org` resolveu (`debian.map.fastlydns.net`) e respondeu em ~33 ms, 0% de perda nos dois. Diferente da cliente, não houve atraso de ~2 s na resolução, porque o `resolv.conf` da infra só tem o `1.1.1.1` (não lista o `192.168.10.10`, que é ela mesma e ainda não tinha DNS).
+
+## Reorganização das pastas (alinhar com o PDF)
+
+- A dica D do PDF sugere uma pasta por serviço, incluindo `dhcp/`, mas eu tinha colocado os arquivos do DHCP em `gateway/` (porque o serviço roda na VM gateway), e a pasta `dhcp/` ficou vazia. Mudei pra bater com a estrutura sugerida:
+  - `gateway/03-dhcp.sh` virou `dhcp/01-dhcp.sh`.
+  - `gateway/conf/dhcpd.conf` e `gateway/conf/isc-dhcp-server` foram pra `dhcp/conf/`.
+- `gateway/` ficou só com o IP da LAN e o NAT. A VM gateway continua rodando os dois: na VM, a pasta `dhcp/` precisa ser enviada com `scp` (`/home/theus/dhcp/01-dhcp.sh`) se eu rodar o DHCP de novo.
+- As seções anteriores deste diário citam os caminhos antigos porque descrevem o que foi feito na época. O histórico do git acompanhou a mudança de nome dos arquivos.
+- Criei também a pasta `infra/`, que não está no exemplo do PDF, pro script do IP fixo da VM infra (o IP é da máquina, não de um serviço em particular).
+- O README foi atualizado com a estrutura real e a tabela de máquinas e serviços.

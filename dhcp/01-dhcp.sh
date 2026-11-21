@@ -3,7 +3,7 @@
 #
 # Uso (dentro da VM, como root):
 #   su -
-#   bash /home/theus/gateway/03-dhcp.sh
+#   bash /home/theus/dhcp/01-dhcp.sh
 
 set -euo pipefail
 
