@@ -16,5 +16,5 @@ Registro de cada passo: o que foi feito, comandos, saídas relevantes e problema
 - Causa: esse pacote de módulos só serve ao kernel `linux` padrão e não está disponível para o `linux-omarchy`.
 - Solução: usar o módulo via DKMS, que compila para o kernel em uso: `sudo pacman -S virtualbox virtualbox-host-dkms virtualbox-guest-iso`.
 - Verificação: `sudo modprobe vboxdrv && VBoxManage --version` retornou `7.2.22r175245`. Módulo carregado, VirtualBox funcionando.
-- Pendente: `sudo usermod -aG vboxusers $USER` (vale após novo login).
+- Usuário adicionado ao grupo `vboxusers` com `sudo usermod -aG vboxusers $USER` (vale após novo login).
 - Dificuldade para o relatório (item i): nome de pacote de módulo do VirtualBox depende do kernel; com kernel customizado, usar DKMS.
