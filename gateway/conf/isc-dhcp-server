@@ -1,0 +1,4 @@
+# interface onde o servidor DHCP escuta (só a LAN)
+# fica em /etc/default/isc-dhcp-server
+INTERFACESv4="enp0s8"
+INTERFACESv6=""
