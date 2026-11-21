@@ -268,4 +268,4 @@ A infra vai hospedar DNS, Web e Samba (os três são leves e não brigam entre s
   - `default via 192.168.10.1 dev enp0s3 onlink` (sem `proto dhcp`, confirmando o IP fixo).
   - `resolv.conf` com `search cardeal.local` e `nameserver 1.1.1.1`.
 - DNS provisório: a infra usa o `1.1.1.1` até o BIND subir. Quando o BIND estiver funcionando, o `resolv.conf` dela passa a apontar pra ela mesma.
-- Ainda pendente: teste de internet pela LAN a partir da infra (`ping -c 2 192.168.10.1; ping -c 2 deb.debian.org`).
+- Teste de internet pela LAN a partir da infra (`ping -c 2 192.168.10.1; ping -c 2 deb.debian.org`): o gateway respondeu em ~0,2 ms e `deb.debian.org` resolveu (`debian.map.fastlydns.net`) e respondeu em ~33 ms, 0% de perda nos dois. Diferente da cliente, não houve atraso de ~2 s na resolução, porque o `resolv.conf` da infra só tem o `1.1.1.1` (não lista o `192.168.10.10`, que é ela mesma e ainda não tinha DNS).
