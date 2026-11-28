@@ -1,0 +1,17 @@
+# Fim de linha dos arquivos do repositório.
+#
+# Os scripts e as configurações rodam no Linux (nas VMs), onde um CRLF do
+# Windows quebra tudo: o bash lê "set -euo pipefail\r" e o BIND/Postfix leem valores
+# com um \r no final. Com isto o git sempre entrega esses arquivos com LF, mesmo num
+# clone feito no Windows com core.autocrlf=true.
+
+* text=auto eol=lf
+
+# scripts do PowerShell são do Windows, ficam com CRLF
+*.ps1 text eol=crlf
+
+# binários: o git nunca mexe no conteúdo
+*.png binary
+*.pdf binary
+*.pcap binary
+*.pcapng binary
