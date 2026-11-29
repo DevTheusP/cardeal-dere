@@ -2,12 +2,25 @@
 
 Registro de cada passo: o que foi feito, comandos, saídas relevantes e problemas encontrados. Alimenta os itens h (justificativas) e i (dificuldades) do relatório.
 
+Como ler: as seções estão em ordem cronológica e descrevem o estado *da época* (caminhos de arquivo e pendências podem ter mudado depois). Quando uma pendência foi resolvida mais adiante, há uma nota "(Resolvido: ...)" apontando onde. Itens marcados "item h" e "item i" foram pro relatório.
+
+## Sumário
+
+| Fase | Seções |
+|---|---|
+| Preparação | [Início](#2026-11-21-início) · [Etapa 1: VirtualBox](#etapa-1-instalação-do-virtualbox) · [Decisões de projeto](#decisões-de-projeto-2026-11-21) · [Etapa 2: ISO](#etapa-2-download-da-iso) · [Etapa 3: script das VMs](#etapa-3-script-de-criação-das-vms) |
+| Gateway e cliente | [Etapa 4: Debian na gateway](#etapa-4-instalação-do-debian-13-na-vm-gateway) · [Etapa 5: gateway (IP, NAT, DHCP)](#etapa-5-configuração-do-gateway) · [Etapa 6: cliente](#etapa-6-vm-cliente) · [Servidores pela LAN](#decisão-servidores-também-instalam-pela-lan) |
+| Infra | [Etapa 7: VM infra](#etapa-7-vm-infra) · [Etapa 8: IP fixo e SSH](#etapa-8-ip-fixo-da-infra-e-acesso-por-ssh-em-ponte) · [Reorganização das pastas](#reorganização-das-pastas-alinhar-com-o-pdf) · [Etapa 9: DNS](#etapa-9-dns-bind-na-infra) · [Etapa 10: Web](#etapa-10-web-apache-na-infra) · [Etapa 11: Samba](#etapa-11-samba-smb-na-infra) |
+| Mail | [Etapa 12: VM mail](#etapa-12-vm-mail) · [Conferência com o parecer](#conferência-com-o-parecer-prévio) · [Etapa 13: IP fixo](#etapa-13-ip-fixo-da-mail) · [Etapa 14: Postfix e Dovecot](#etapa-14-e-mail-postfix-e-dovecot-na-mail) |
+| Capturas e entrega | [Etapa 15: DHCP no Wireshark](#etapa-15-captura-do-dhcp-no-wireshark) · [Etapa 16: DNS, HTTP e e-mail](#etapa-16-capturas-do-dns-http-e-e-mail-no-wireshark) · [Topologia](#topologia) · [Relatório](#relatório) |
+| Revisão final | [Etapa 17: revisão final](#etapa-17-revisão-final-2026-11-29) |
+
 ## 2026-11-21: início
 
 - Enunciado lido (Projeto de uma Infraestrutura de uma Empresa, Redes de Computadores).
 - Repositório criado em `~/codes/cardeal-dere`, branch `main`.
 - Estrutura de pastas criada conforme a dica D do enunciado (com `samba/` separada e `gateway/` com a grafia corrigida).
-- Pendente: escolher a distro e definir o endereçamento.
+- Pendente: escolher a distro e definir o endereçamento. (Resolvido: ver "Decisões de projeto", logo abaixo.)
 
 ## Etapa 1: instalação do VirtualBox
 
@@ -74,7 +87,7 @@ O enunciado pede no mínimo 3 VMs e que eu justifique a distribuição.
   - `Capacity: 8192 MBytes`
   - `Size on disk: 2 MBytes`
 - Conclusão: o disco é dinâmico, ocupa 2 MB agora e cresce até 8 GB conforme o Debian gravar dados. Preferi dinâmico porque com 4 VMs o disco fixo reservaria 32 GB de uma vez no SSD, e o desempenho de disco não faz diferença pra esse trabalho.
-- Pendente: prints das telas Sistema, Armazenamento e Rede da VM gateway em `relatorio/`.
+- Pendente: prints das telas Sistema, Armazenamento e Rede da VM gateway em `relatorio/`. (Resolvido: ver a seção seguinte.)
 
 ### Prints da VM gateway (item 3b do relatório)
 
@@ -161,7 +174,7 @@ Cada passo vira um script numerado em `gateway/`, com os arquivos de configuraç
 - Rodei como root: `bash /home/theus/gateway/02-nat.sh`.
 - Resultado: `net.ipv4.ip_forward = 1`, serviço `nftables` habilitado (link simbólico criado em `sysinit.target.wants`), e `nft list ruleset` mostrou as tabelas `inet filter` e `ip nat` exatamente como no arquivo, sem erro. A sessão SSH continuou viva depois de aplicar a política `drop`.
 - Observação: no meu computador o `nft -c` falhou só por falta de root (`Operation not permitted`), não por sintaxe. Por isso o script faz a checagem como root dentro da VM, antes de instalar as regras.
-- Ainda não testado: a saída real dos clientes pra internet, que só dá pra provar quando a VM cliente existir (passo do DHCP e depois o teste ponta a ponta).
+- Ainda não testado: a saída real dos clientes pra internet, que só dá pra provar quando a VM cliente existir (passo do DHCP e depois o teste ponta a ponta). (Resolvido: provado na Etapa 6, ping no `1.1.1.1` e no `deb.debian.org` a partir da cliente.)
 
 ### Passo 3: servidor DHCP
 
@@ -176,7 +189,7 @@ Cada passo vira um script numerado em `gateway/`, com os arquivos de configuraç
 - Rodei como root: `bash /home/theus/gateway/03-dhcp.sh`.
 - Resultado: instalou `isc-dhcp-server` 4.4.3-P1-8 (e as dependências `isc-dhcp-common`, `policycoreutils` e `selinux-utils`). A mensagem `policy-rc.d denied execution of start` confirmou que o bloqueio funcionou. O `dhcpd -t` aceitou a configuração. O serviço ficou `active (running)` rodando `dhcpd -4 -q -cf /etc/dhcp/dhcpd.conf enp0s8`, e o `ss` mostrou `0.0.0.0:67` escutando em UDP.
 - Observação: o serviço é gerenciado pelo script LSB do pacote (`/etc/init.d/isc-dhcp-server`), e o systemd cria a unidade automaticamente a partir dele, por isso a mensagem "is not a native service".
-- Ainda não testado: a entrega de endereço a um cliente real, que depende de criar a VM cliente. É nela que serão feitas também as capturas de DHCP no Wireshark.
+- Ainda não testado: a entrega de endereço a um cliente real, que depende de criar a VM cliente. É nela que serão feitas também as capturas de DHCP no Wireshark. (Resolvido: a cliente recebeu `192.168.10.101` na Etapa 6, e a captura está na Etapa 15.)
 - Gateway fechado em três passos: IP fixo da LAN, NAT e DHCP.
 
 ## Etapa 6: VM cliente
@@ -184,7 +197,7 @@ Cada passo vira um script numerado em `gateway/`, com os arquivos de configuraç
 Teste real do gateway: a cliente é instalada só pela LAN, passando pelo DHCP e pelo NAT do gateway.
 
 - Ajustes antes de criar a VM:
-  - Problema previsto: o DHCP entregava só o DNS `192.168.10.10` (a VM infra, que ainda não existe), e o instalador do Debian precisa resolver `deb.debian.org`. Solução provisória: entregar também o `1.1.1.1` como segundo DNS (`option domain-name-servers 192.168.10.10, 1.1.1.1;`). O resolvedor tenta o primeiro, espera o tempo estourar e usa o segundo. A ideia é remover o `1.1.1.1` da lista (ou manter só como contingência) quando o BIND da infra estiver respondendo.
+  - Problema previsto: o DHCP entregava só o DNS `192.168.10.10` (a VM infra, que ainda não existe), e o instalador do Debian precisa resolver `deb.debian.org`. Solução provisória: entregar também o `1.1.1.1` como segundo DNS (`option domain-name-servers 192.168.10.10, 1.1.1.1;`). O resolvedor tenta o primeiro, espera o tempo estourar e usa o segundo. A ideia é remover o `1.1.1.1` da lista (ou manter só como contingência) quando o BIND da infra estiver respondendo. (Resolvido: ficou como contingência, ver seção "Relatório".)
   - O `criar-vms.sh` ganhou o tipo `lan`: a cliente nasce só com a placa 1 na `cardeal-lan`, sem a placa NAT temporária dos servidores. Assim qualquer acesso dela à internet só pode passar pelo gateway.
   - DHCP reaplicado no gateway com `bash /home/theus/gateway/03-dhcp.sh`: o pacote já estava instalado, só atualizou a configuração e reiniciou o serviço (`active (running)`, escutando em `0.0.0.0:67`).
 - VM criada com `./criar-vms.sh cliente` (UUID `8cea7216-00ae-4649-94c7-54c42ddf6e69`, disco `be256f30-00ae-479a-82e1-4fe11f867914`).
@@ -292,10 +305,10 @@ A infra vai hospedar DNS, Web e Samba (os três são leves e não brigam entre s
 - Rodei: `scp -r ~/codes/cardeal-dere/dns infra:~/`, `ssh infra`, `su -` e `bash /home/theus/dns/01-dns.sh`.
 - Instalou `bind9`, `bind9-utils` e `dns-root-data` (o `bind9-dnsutils` já estava). `named-checkconf` passou, as duas zonas carregaram (serial `2026112101`, OK) e o `named` ficou `active (running)`, habilitado no boot.
 - Testes do script, todos certos: `www.cardeal.local` = `192.168.10.10`, `mail.cardeal.local` = `192.168.10.20`, MX = `10 mail.cardeal.local.`, reverso do `192.168.10.20` = `mail.cardeal.local.` e `deb.debian.org` resolvido via forwarder (`debian.map.fastlydns.net` e IPs reais).
-- No log do `named` aparecem mensagens `network unreachable resolving './NS/IN': 2001:...`: é o BIND tentando falar com servidores raiz por IPv6, que essa rede não tem. Não atrapalha, ele cai pro IPv4 (o `deb.debian.org` resolveu). Se incomodar, dá pra forçar IPv4 com `-4` em `/etc/default/named`.
+- No log do `named` aparecem mensagens `network unreachable resolving './NS/IN': 2001:...`: é o BIND tentando falar com servidores raiz por IPv6, que essa rede não tem. Não atrapalha, ele cai pro IPv4 (o `deb.debian.org` resolveu). Se incomodar, dá pra forçar IPv4 com `-4` em `/etc/default/named`. (O laboratório Docker da Etapa 17 já sobe o BIND com `named -4`.)
 - Teste a partir da cliente (entrei por `ssh cliente`, usando a gateway como ponte, com `Host cliente` no `~/.ssh/config` apontando pro `192.168.10.101`): `getent hosts www.cardeal.local mail.cardeal.local deb.debian.org` respondeu `192.168.10.10 www.cardeal.local`, `192.168.10.20 mail.cardeal.local` e os endereços do `deb.debian.org` pelo forwarder. A resposta veio na hora, sem o atraso de ~2 s que a cliente tinha antes, porque o primeiro DNS que o DHCP entrega (`192.168.10.10`) agora existe. O DNS está provado pra LAN.
 - Detalhe: o `deb.debian.org` apareceu só com endereços IPv6 porque o `getent` prefere IPv6 quando existe resposta. A rede não tem saída IPv6, mas programas como o `curl` e o `apt` caem sozinhos pro IPv4.
-- Pendente: tirar o `1.1.1.1` da lista de DNS do DHCP, já que agora o BIND da infra faz o encaminhamento. E a captura do Wireshark da consulta DNS.
+- Pendente: tirar o `1.1.1.1` da lista de DNS do DHCP, já que agora o BIND da infra faz o encaminhamento. E a captura do Wireshark da consulta DNS. (Resolvido: o `1.1.1.1` ficou de propósito como DNS de contingência, decisão na seção "Relatório"; a captura do DNS está na Etapa 16.)
 
 ## Etapa 10: Web (Apache) na infra
 
@@ -310,7 +323,7 @@ A infra vai hospedar DNS, Web e Samba (os três são leves e não brigam entre s
 - Resultado: `apache2` `active (running)` e habilitado no boot, escutando em `0.0.0.0:80`. `curl -sI http://www.cardeal.local` retornou `HTTP/1.1 200 OK`, `Server: Apache/2.4.71 (Debian)`, `Content-Type: text/html` e `Content-Length: 983`. O `curl -s` mostrou o começo da página (`<!DOCTYPE html>`, título `Cardeal Ltda`).
 - Observação: o `curl` rodado na própria infra já resolve o nome pelo BIND dela mesma (o `resolv.conf` aponta pra `192.168.10.10`), então isso também confirma que o DNS e o Web trabalham juntos.
 - Teste a partir da cliente (`ssh cliente`): o primeiro `curl -s http://www.cardeal.local | grep -i '<title>'` falhou com `curl: command not found`, porque eu tinha instalado o `curl` só na infra. Instalei na cliente como root: `apt-get install -y curl bind9-dnsutils` (o `bind9-dnsutils` já estava instalado). O `curl` rodado de novo respondeu `<title>Cardeal Ltda</title>`. Prova que, pela LAN, a cliente resolve `www.cardeal.local` pelo BIND e acessa a página no Apache da infra.
-- Lição pro relatório (item i): as ferramentas de teste precisam estar instaladas também no cliente. Pra manter tudo reproduzível e entregar no item 4 (todos os scripts), as ferramentas da cliente (`curl`, `dig`, cliente do Samba, cliente de e-mail) vão ser reunidas num script `cliente/01-ferramentas.sh` mais adiante.
+- Lição pro relatório (item i): as ferramentas de teste precisam estar instaladas também no cliente. Pra manter tudo reproduzível e entregar no item 4 (todos os scripts), as ferramentas da cliente (`curl`, `dig`, cliente do Samba, cliente de e-mail) vão ser reunidas num script `cliente/01-ferramentas.sh` mais adiante. (Resolvido: o script existe e instala `curl`, `bind9-dnsutils` e `smbclient`; o próprio `curl` faz o papel de cliente de e-mail, falando SMTP, IMAP e POP3.)
 - Esse acesso (cliente pedindo `www.cardeal.local`) é exatamente o que vai virar a captura do Wireshark: consulta DNS, handshake TCP e o GET.
 
 ## Etapa 11: Samba (SMB) na infra
@@ -381,6 +394,8 @@ Contrapartida (pra ser honesto no relatório): se a infra cair, perde DNS, Web e
 - Capturas no Wireshark (DHCP, DNS, HTTP e e-mail) e análise.
 - Relatório, com a topologia e as justificativas.
 - Tirar o `1.1.1.1` da lista de DNS do DHCP, já que o BIND da infra faz o encaminhamento.
+
+(Resolvido: o e-mail foi feito nas Etapas 13 e 14, as capturas nas Etapas 15 e 16 e o relatório na seção "Relatório". O `1.1.1.1` ficou como contingência, decisão explicada na seção "Relatório". O parecer também foi transcrito em `PARECER.md`, com uma tabela do que ficou de cada passo.)
 
 ### Instalação da mail pela LAN
 
@@ -520,3 +535,25 @@ Todas as mensagens têm o MAC da cliente `08:00:27:e1:00:dc` e o servidor DHCP �
 - O texto do relatório cita o POP3 como habilitado mas não testado, e que o SMB e o IMAP não foram capturados no Wireshark (o IMAP carregaria uma senha em texto puro). Deixei essas limitações explícitas na conclusão.
 
 - Revisão final do PDF, lendo o texto inteiro e conferindo contra este diário. Achei e corrigi dois problemas: na tabela de testes (seção 5), a linha do e-mail juntava duas mensagens diferentes como se fosse uma (a de fila `D7A7740086`, da captura do Wireshark, e a lida pelo IMAP, de fila `DE7424007F`), e o texto misturava "o gateway" e "a gateway" quando falava da VM (padronizei "a gateway"). Regerei o PDF depois das correções e conferi a página alterada. O resto (endereços, MACs, versões, números de pacote, identificadores de transação e as respostas do item 2) bateu com o diário.
+
+## Etapa 17: revisão final (2026-11-29)
+
+Revisão do repositório feita pelo João, pra deixar a documentação e as configurações mais fáceis de conferir. Nada do que foi provado nas VMs mudou de comportamento.
+
+### Ajustes nas configurações
+
+- `email/conf/postfix-ajustes.conf`: `disable_vrfy_command = yes`. Sem isso, qualquer máquina da LAN descobre se uma conta existe com `VRFY` (o Postfix respondia `252 2.0.0 matheus@cardeal.local`). Conferido num Debian 13 de teste: `postfix check` sem erro, `VRFY` recusado, e envio e leitura continuam funcionando.
+- `web/conf/cardeal.conf`: `Options -Indexes` e `AllowOverride None`. Uma pasta sem `index.html` agora responde `403` em vez de listar os arquivos (conferido criando uma pasta vazia no site), e nenhum `.htaccess` muda a configuração. `apache2ctl configtest` sem erro, e a página da empresa continua respondendo `200`.
+- `dhcp/conf/dhcpd.conf`: o comentário ainda dizia que o `1.1.1.1` era provisório "enquanto o DNS da infra não existe". Atualizado pra decisão final (contingência). Só comentário, a configuração é a mesma.
+- Pra aplicar nas VMs: rodar de novo `web/01-web.sh` na infra e `email/02-email.sh` na mail. Os dois scripts são seguros pra repetir (não pedem senha de novo se ela já existe).
+
+### Fim de linha dos arquivos (item i)
+
+- Num clone feito no Windows (`core.autocrlf=true`), os scripts e configurações vinham com CRLF, o que quebra tudo no Linux (o bash lê `set -euo pipefail\r`). Solução: `.gitattributes` forçando LF nos scripts e configurações, pra qualquer clone entregar os arquivos certos pras VMs.
+
+### Documentação
+
+- `PARECER.md`: o parecer prévio (que só existia em PDF) transcrito em Markdown, com um adendo de como ficou cada passo do plano e os dois desvios.
+- `ENTREGA.md`: checklist que liga cada item do enunciado (1, 2a a 2d com as respostas, 3a a 3i, 4 e as dicas) ao arquivo do repositório onde ele está.
+- `README.md`: autores, diagrama da topologia e links pra documentação.
+- Este diário: sumário no topo e notas "(Resolvido: ...)" nas pendências que foram fechadas em etapas posteriores, sem mudar o que foi registrado na época.
